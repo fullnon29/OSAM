@@ -126,7 +126,7 @@ export async function extractAssessmentFromText(params: {
 
   const message = await client.messages.create({
     model: MODEL,
-    max_tokens: 4000,
+    max_tokens: 8000,
     system: [
       { type: "text", text: SYSTEM_PROMPT },
       // 문항 목록은 모든 문서에 대해 같으므로 캐시해 재사용합니다.

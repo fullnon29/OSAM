@@ -84,7 +84,7 @@ export async function refineSummaryWithAI(params: {
     const text = await ask({
       system: buildSystemPrompt(params.houseSamples ?? ""),
       user,
-      maxTokens: 1500,
+      maxTokens: 4000,
     });
     return text || params.draftSummary;
   } catch (err) {
@@ -139,6 +139,6 @@ export async function draftOpinionWithAI(params: {
   return ask({
     system: buildSystemPrompt(params.houseSamples ?? ""),
     user,
-    maxTokens: 600,
+    maxTokens: 2000,
   });
 }
