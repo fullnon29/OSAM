@@ -21,7 +21,8 @@ export type ExtractionResult = {
   total: number;
 };
 
-const MODEL = "claude-sonnet-4-5";
+// 모델은 종료(퇴역)되면 요청이 404 로 거절됩니다. 바꿀 때는 이 줄만 고치고 release-check.cjs 가 3곳이 같은지 확인합니다.
+const MODEL = "claude-sonnet-5-5";
 
 function describeField(field: Field): string {
   const base = `- ${field.code} (${field.label})`;

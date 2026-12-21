@@ -8,7 +8,8 @@ import { HOUSE_STYLE_GUIDE } from "./narrative-style";
 // 모든 기록이 같은 형식으로 나오고, 앞부분이 매번 같아 요청 비용도 아낍니다.
 // 그 어르신 본인의 지난 서술은 뒤에 붙여, 과거와 어긋나지 않게 합니다.
 
-const MODEL = "claude-sonnet-4-5";
+// 모델은 종료(퇴역)되면 요청이 404 로 거절됩니다. 바꿀 때는 이 줄만 고치고 release-check.cjs 가 3곳이 같은지 확인합니다.
+const MODEL = "claude-sonnet-5-5";
 
 function buildSystemPrompt(houseSamples: string): string {
   const base =
