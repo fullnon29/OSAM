@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>수급자 기준표</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<style>
+  :root { --ink:#26322d; --soft:#66746e; --line:#d8dfdb; --pine:#2f6f5e; --bg:#f6f8f7; --warn:#b8741a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.45 "Malgun Gothic",sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; }
+  header { padding:10px 14px; background:#fff; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:15px; margin:0 12px 0 0; }
+  button { font:inherit; padding:6px 11px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--pine); }
+  button.primary { background:var(--pine); color:#fff; border-color:var(--pine); }
+  input[type=search] { font:inherit; padding:6px 9px; border:1px solid var(--line); border-radius:6px; width:150px; }
+  #msg { flex-basis:100%; color:var(--soft); min-height:18px; }
+  #msg.err { color:#b3261e; }
+  #wrap { flex:1; overflow:auto; background:#fff; }
+  table { border-collapse:collapse; min-width:100%; }
+  th, td { border:1px solid var(--line); padding:0; }
+  th { position:sticky; top:0; background:#eef3f0; font-weight:600; padding:6px 4px; z-index:2; white-space:nowrap; }
+  td input { width:100%; border:0; padding:5px 6px; font:inherit; background:transparent; min-width:0; }
+  td input:focus { outline:2px solid var(--pine); outline-offset:-2px; background:#fffef5; }
+  td.chk { text-align:center; cursor:pointer; user-select:none; }
+  td.sel { text-align:center; width:30px; }
+  tr.dirty td { background:#fffbea; }
+  tr.dup td.nm input { color:var(--warn); }
+  #ov { position:fixed; inset:0; background:rgba(20,30,26,.45); display:none; align-items:center; justify-content:center; z-index:50; }
+  #ov .box { background:#fff; width:min(1000px,95vw); max-height:90vh; border-radius:10px; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  #ov .top { padding:12px 16px; border-bottom:1px solid var(--line); font-weight:600; font-size:14px; }
+  #ov .body { padding:10px 16px; overflow:auto; flex:1; }
+  #ov .foot { padding:10px 16px; border-top:1px solid var(--line); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .card { border:1px solid var(--line); border-radius:8px; margin:0 0 8px; padding:8px 10px; }
+  .card.off { opacity:.55; }
+  .card h4 { margin:0 0 4px; font-size:13px; display:flex; align-items:center; gap:6px; }
+  .ch { display:flex; gap:6px; align-items:flex-start; padding:1px 0; }
+  .ch .arrow { color:var(--soft); }
+  .ch.note { color:#555; font-size:12px; }
+  .warn { color:var(--warn); font-size:12px; margin:2px 0 0; }
+  /* 급여제공계획서와 다르다고 본 칸(계획서로 갱신 미리보기). 계획서는 기준표를 만들기 위한 기초 자료일 뿐이라 표시만 합니다. */
+  td.diff { background:#f2a2a2 !important; }
+  .ch.diff { background:#f7bcbc; border-radius:4px; padding:2px 5px; margin:1px 0; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:9px; background:#eef3f0; color:var(--soft); font-weight:400; }
+  .tag.w { background:#fbefd9; color:var(--warn); }
+  .sec { margin:12px 0 4px; font-weight:600; font-size:12.5px; }
+  .hint { padding:8px 14px; color:var(--soft); font-size:12px; background:#fff; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>수급자 기준표</h1>
+  <button id="imp" title="엑셀의 표로 지금 표를 통째로 바꿉니다">엑셀 가져오기(바꾸기)</button>
+  <button id="mrg" title="같은 어르신·선생님·요일 줄은 비어 있지 않은 칸만 덮어쓰고, 없는 줄은 덧붙입니다">엑셀 가져오기(합치기)</button>
+  <button id="fill" title="받아 둔 일정계획에서 방문시간·계약 요일·계약시간·가족케어의 빈 칸을 채웁니다">일정계획으로 채우기</button>
+  <button id="plan" title="급여제공계획서와 견주어 바꿀 만한 칸을 미리보기로 보여 줍니다. 고른 것만 표에 넣고, 저장을 눌러야 파일에 반영됩니다">계획서로 갱신(미리보기)</button>
+  <button id="hist" title="저장하기 전 판들 중에서 골라 되돌립니다(되돌린 것도 다시 되돌릴 수 있습니다)">이전 판으로 되돌리기</button>
+  <button id="add">줄 추가</button>
+  <button id="del">선택 줄 삭제</button>
+  <button id="exp">엑셀로 저장</button>
+  <input type="search" id="q" placeholder="이름 찾기" />
+  <button id="save" class="primary">저장</button>
+  <span id="count" style="color:var(--soft)"></span>
+  <div id="msg"></div>
+</header>
+<div id="wrap"><table id="tbl"></table></div>
+<div id="ov"><div class="box">
+  <div class="top" id="ovTop"></div>
+  <div class="body" id="ovBody"></div>
+  <div class="foot" id="ovFoot"></div>
+</div></div>
+<div class="hint">
+  한 줄 = 어르신 한 분의 한 가지 요양 방식입니다. 같은 어르신이 일반요양·가족요양으로 나뉘면 줄을 나누고 <b>요양보호사</b> 칸에 선생님 이름을 적습니다.
+  항목 칸(위생~개인활동)은 눌러서 <b>☑(켬) → ☐(끔) → 빈 칸(손대지 않음)</b> 순서로 바꿉니다. 빈 칸은 RFID 점검이 켜지도 끄지도 않습니다.
+  인지 칸에 분이 있으면 5등급(인지지원)으로 봅니다.
+  「계획서로 갱신(미리보기)」을 열면 급여제공계획서와 다른 칸이 <b style="background:#f2a2a2;padding:0 4px">붉은 배경</b>으로 표시됩니다(계획서는 기준표를 만들기 위한 기초 자료일 뿐이라 표시만 하고, 표를 고치거나 계획서대로 넣으면 표시가 사라집니다).
+</div>
+
+<script>
+const COLS = [
+  ["name","수급자명",90],["worker","요양보호사",84],["family","가족케어",64],["visit","방문시간",110],["days","계약",150],["contractMin","계약시간",64],
+  ["cog","인지",46],["phy","신체",46],["emo","정서",46],["house","가사",46],["bath","몸씻",64],
+  ["hy","위생",52,1],["bs","몸씻기",52,1],["meal","식사도움",60,1],["pos","체위",52,1],["move","이동",52,1],["toilet","화장실",56,1],["cook","식사준비",60,1],["personal","개인활동",60,1],
+  ["note","비고",170],["planNote","계획서비고",260]
+];
+let rows = [];
+/** 계획서와 다르다고 본 칸: 줄 번호 → 칸 이름 집합. 붉은 배경으로 보여 줍니다. */
+const diffMarks = new Map();
+const hasMark = (i, k) => !!(diffMarks.get(i) && diffMarks.get(i).has(k));
+const clearMark = (i, k) => { const s = diffMarks.get(i); if (s) { s.delete(k); if (!s.size) diffMarks.delete(i); } };
+let dirty = false;
+let saveReason = "직접 저장";
+const $ = (id) => document.getElementById(id);
+const msg = (t, err) => { $("msg").textContent = t || ""; $("msg").className = err ? "err" : ""; };
+const CHK = ["hy","bs","meal","pos","move","toilet","cook","personal"];
+const normV = (v) => { const t = String(v == null ? "" : v).trim(); return /^(☑|✓|✔|V|O|Y|예|체크|1)$/i.test(t) ? "V" : /^(☐|□|X|N|아니오|0|-)$/i.test(t) ? "-" : t; };
+const normRows = (a) => { (a || []).forEach((r) => CHK.forEach((k) => { r[k] = normV(r[k]); })); return a; };
+const empty = () => Object.fromEntries(COLS.map((c) => [c[0], ""]));
+const markDirty = () => { dirty = true; $("save").textContent = "저장 ●"; };
+
+function render() {
+  const q = $("q").value.trim();
+  const t = $("tbl");
+  const names = {};
+  rows.forEach((r) => { const k = (r.name||"").replace(/\s/g,""); if (k) names[k] = (names[k]||0)+1; });
+  let h = "<tr><th></th>" + COLS.map((c) => `<th style="min-width:${c[2]}px">${c[1]}</th>`).join("") + "</tr>";
+  rows.forEach((r, i) => {
+    if (q && !(r.name||"").includes(q)) return;
+    const dup = names[(r.name||"").replace(/\s/g,"")] > 1;
+    h += `<tr data-i="${i}"${dup ? ' class="dup"' : ""}><td class="sel"><input type="checkbox" data-sel="${i}" /></td>` +
+      COLS.map((c) => {
+        const mk = hasMark(i, c[0]) ? " diff" : "";
+        if (c[3]) return `<td class="chk${mk}" data-i="${i}" data-k="${c[0]}"${mk ? ' title="급여제공계획서와 다른 칸"' : ""}>${r[c[0]]==="V"?"☑":r[c[0]]==="-"?"☐":"·"}</td>`;
+        return `<td class="${c[0]==="name"?"nm":""}${mk}"${mk ? ' title="급여제공계획서와 다른 칸"' : ""}><input data-i="${i}" data-k="${c[0]}" value="${String(r[c[0]]||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" /></td>`;
+      }).join("") + "</tr>";
+  });
+  t.innerHTML = h;
+  $("count").textContent = rows.length + "줄";
+}
+
+$("tbl").addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset && el.dataset.k !== undefined) {
+    rows[+el.dataset.i][el.dataset.k] = el.value; markDirty();
+    if (hasMark(+el.dataset.i, el.dataset.k)) { clearMark(+el.dataset.i, el.dataset.k); el.closest("td").classList.remove("diff"); }
+  }
+});
+$("tbl").addEventListener("click", (e) => {
+  const td = e.target.closest("td.chk");
+  if (!td) return;
+  const r = rows[+td.dataset.i], k = td.dataset.k;
+  r[k] = r[k] === "" ? "V" : r[k] === "V" ? "-" : "";
+  td.textContent = r[k] === "V" ? "☑" : r[k] === "-" ? "☐" : "·";
+  if (hasMark(+td.dataset.i, k)) { clearMark(+td.dataset.i, k); td.classList.remove("diff"); }
+  markDirty();
+});
+$("q").oninput = render;
+
+$("add").onclick = () => { rows.push(empty()); markDirty(); $("q").value = ""; render(); $("wrap").scrollTop = 1e9; };
+$("del").onclick = () => {
+  const sel = [...document.querySelectorAll("input[data-sel]:checked")].map((x) => +x.dataset.sel);
+  if (!sel.length) return msg("지울 줄의 왼쪽 칸을 먼저 체크하십시오.", true);
+  if (!confirm(sel.length + "줄을 지울까요? (저장을 누르기 전에는 파일에 반영되지 않습니다)")) return;
+  rows = rows.filter((_, i) => !sel.includes(i)); diffMarks.clear(); markDirty(); render(); msg(sel.length + "줄을 지웠습니다. 저장을 눌러야 반영됩니다.");
+};
+
+async function doImport(mode) {
+  if (mode === "replace" && rows.length && !confirm("지금 표 " + rows.length + "줄이 가져온 엑셀의 내용으로 모두 바뀝니다. 계속할까요?")) return;
+  const r = await window.osam.refImport(rows, mode);
+  if (!r) return;
+  if (r.error) return msg(r.error, true);
+  rows = normRows(r.rows); diffMarks.clear(); markDirty(); render();
+  msg("가져왔습니다: " + r.file + " — " + (mode === "replace" ? r.rows.length + "줄" : "추가 " + r.added + " · 고침 " + r.updated) +
+      " · 읽은 열: " + r.columns.join(", ") + (r.skipped ? " · 이름 없는 줄 " + r.skipped + "건 건너뜀" : "") +
+      (r.dupNames && r.dupNames.length ? " · 같은 이름 줄이 여럿이라 새 줄로 덧붙인 분(중복 확인 필요): " + r.dupNames.join(", ") : "") + ". 저장을 눌러야 반영됩니다.");
+}
+$("imp").onclick = () => doImport("replace");
+$("mrg").onclick = () => doImport("merge");
+
+$("fill").onclick = async () => {
+  const r = await window.osam.refFillSchedule(rows);
+  if (!r) return;
+  if (r.error) return msg(r.error, true);
+  rows = normRows(r.rows); if (r.filledCells) markDirty(); render();
+  let t = "일정계획(" + r.file + ")으로 " + r.matchedRows + "줄의 빈 칸 " + r.filledCells + "개를 채웠습니다.";
+  if (r.notInSchedule.length) t += " 일정계획에 없는 수급자 " + r.notInSchedule.length + "명(" + r.notInSchedule.slice(0, 5).join(", ") + (r.notInSchedule.length > 5 ? " …" : "") + ").";
+  if (r.notInTable.length) t += " 표에 없는 수급자 " + r.notInTable.length + "명(" + r.notInTable.slice(0, 5).join(", ") + (r.notInTable.length > 5 ? " …" : "") + ") — 새로 받은 분이면 줄을 추가하십시오.";
+  msg(t);
+};
+
+$("exp").onclick = async () => {
+  const r = await window.osam.refExport(rows);
+  if (r) msg("엑셀로 저장했습니다: " + r.file);
+};
+$("save").onclick = async () => {
+  const r = await window.osam.refSave(rows, saveReason);
+  if (r.error) return msg("저장하지 못했습니다: " + r.error, true);
+  saveReason = "직접 저장";
+  dirty = false; $("save").textContent = "저장";
+  const rep = r.report;
+  let note = "";
+  if (rep) {
+    note = " (새 줄 " + rep.inserted + " · 고침 " + rep.updated + " · 지움 " + rep.deleted + ")";
+    if (rep.conflicts.length) note += " ⚠ 다른 직원이 먼저 고친 줄은 저장하지 않았습니다(" + rep.conflicts.join(", ") + "). 아래 표를 서버의 최신 내용으로 다시 불러왔으니 확인 후 다시 고쳐 주십시오.";
+    if (rep.keptRows.length) note += " ⚠ 다른 직원이 방금 고쳐서 지우지 않고 남긴 줄: " + rep.keptRows.join(", ") + ".";
+  }
+  msg((r.local ? "이 PC 에만 저장했습니다(서버 기준표 없음)(" : "저장했습니다(") + r.saved + "줄)" + note + " 바로 앞 판은 이력에 남았습니다(「이전 판으로 되돌리기」). 이름이 비어 있는 줄은 저장되지 않습니다. RFID 점검과 기록지 만들기가 이 표를 씁니다.", !!(rep && (rep.conflicts.length || rep.keptRows.length)));
+  diffMarks.clear(); rows = normRows(await window.osam.refGet()); render();
+};
+const esc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const closeOv = () => { $("ov").style.display = "none"; };
+const openOv = (top, body, foot) => { $("ovTop").textContent = top; $("ovBody").innerHTML = body; $("ovFoot").innerHTML = foot; $("ov").style.display = "flex"; };
+
+/* ── 계획서로 갱신(미리보기) ── */
+let rep = null;
+$("plan").onclick = async () => {
+  msg("급여제공계획서와 견주는 중…");
+  const r = await window.osam.refPlanPreview(rows);
+  if (!r) return;
+  if (r.error) return msg(r.error, true);
+  msg("");
+  rep = r;
+  // 계획서와 다른 칸을 표에서 붉은 배경으로 표시합니다(계획서비고 옮겨 적기는 '다른 칸'이 아니라 제외).
+  diffMarks.clear();
+  r.candidates.forEach((c) => c.changes.forEach((x) => {
+    if (x.key === "planNote") return;
+    if (!diffMarks.has(c.rowIndex)) diffMarks.set(c.rowIndex, new Set());
+    diffMarks.get(c.rowIndex).add(x.key);
+  }));
+  render();
+  const cards = r.candidates.map((c, ci) => {
+    const off = c.future || c.expired;
+    const ch = c.changes.map((x, xi) => {
+      const note = x.key === "planNote";
+      return `<label class="ch${note ? " note" : " diff"}"><input type="checkbox" data-ci="${ci}" data-xi="${xi}" ${off ? "" : "checked"} /> <span><b>${esc(x.label)}</b> <span class="arrow">${esc(x.from || "·")} → </span>${esc(x.to)}</span></label>`;
+    }).join("");
+    const w = c.warnings.map((t) => `<div class="warn">⚠ ${esc(t)}</div>`).join("");
+    return `<div class="card${off ? " off" : ""}"><h4>${esc(c.name)}${c.worker ? " (" + esc(c.worker) + ")" : ""}<span class="tag" title="계획서 번호 ${esc(c.planNo)}">급여계획 ${esc(c.appliedFrom || "시작일 없음")}부터</span>${c.future ? '<span class="tag w">시작 전</span>' : ""}${c.expired ? '<span class="tag w">기간 끝남</span>' : ""}</h4>${ch}${w}</div>`;
+  }).join("");
+  const warnOnly = r.warnOnly.length ? `<div class="sec">변경은 없지만 확인이 필요한 줄(${r.warnOnly.length})</div>` + r.warnOnly.map((c) => `<div class="card"><h4>${esc(c.name)}${c.worker ? " (" + esc(c.worker) + ")" : ""}<span class="tag" title="계획서 번호 ${esc(c.planNo)}">급여계획 ${esc(c.appliedFrom || "시작일 없음")}부터</span>${c.future ? '<span class="tag w">시작 전</span>' : ""}${c.expired ? '<span class="tag w">기간 끝남</span>' : ""}</h4>${c.warnings.map((t) => `<div class="warn">⚠ ${esc(t)}</div>`).join("")}</div>`).join("") : "";
+  const okList = (r.matched && r.matched.length) ? `<div class="sec">계획서와 이미 맞는 줄(${r.matched.length}) — 급여계획 시작일</div><div style="line-height:1.9">${r.matched.map((c) => `<span class="tag" style="margin:0 4px 4px 0">${esc(c.name)}${c.worker ? "(" + esc(c.worker) + ")" : ""} · ${esc(c.appliedFrom || "시작일 없음")}부터</span>`).join("")}</div>` : "";
+  const lonely = (r.tableNotInPlans.length ? `<div class="sec">표에만 있고 급여제공계획서가 없는 분(${r.tableNotInPlans.length}) — 종결·미수집 여부 확인</div><div>${esc(r.tableNotInPlans.join(", "))}</div>` : "") +
+    (r.plansNotInTable.length ? `<div class="sec">급여제공계획서는 있는데 표에 없는 분(${r.plansNotInTable.length})</div><div>${esc(r.plansNotInTable.join(", "))}</div>` : "");
+  const body = `<div style="margin-bottom:8px;color:var(--soft)">검토한 줄 ${r.rowsChecked} · 바꿀 만한 줄 <b>${r.candidates.length}</b> · 이미 맞음 ${r.rowsSame}${r.iyongUsed ? " · 이용계획서 " + r.iyongUsed + "명 대조" : " · 이용계획서는 아직 받아 둔 것이 없어 대조하지 않았습니다"}.<br>
+    규칙: 정서는 「일」 주기만 인정 · 계획서에 없는 항목은 ☐ 제안 · 종합의견의 계획 변경 서술은 「계획서비고」 칸에 옮겨 적기만 · 일 합계가 총 시간과 다르면 경고. <b>체크한 것만</b> 표에 들어갑니다(아직 저장 아님).</div>` + cards + warnOnly + okList + lonely;
+  openOv("급여제공계획서로 기준표 갱신 — 미리보기", body,
+    `<label><input type="checkbox" id="pvNote" checked /> 계획서비고 변경 포함</label>
+     <button id="pvAll">모두 선택</button><button id="pvNone">모두 해제</button>
+     <span style="flex:1"></span>
+     <button id="pvClose">취소</button><button id="pvApply" class="primary">체크한 것을 표에 넣기</button>`);
+  const boxes = () => [...document.querySelectorAll("#ovBody input[data-ci]")];
+  $("pvAll").onclick = () => boxes().forEach((b) => { b.checked = true; });
+  $("pvNone").onclick = () => boxes().forEach((b) => { b.checked = false; });
+  $("pvNote").onchange = (e) => boxes().forEach((b) => { if (rep.candidates[+b.dataset.ci].changes[+b.dataset.xi].key === "planNote") b.checked = e.target.checked; });
+  $("pvClose").onclick = closeOv;
+  $("pvApply").onclick = () => {
+    let n = 0;
+    const touched = new Set();
+    for (const b of boxes()) {
+      if (!b.checked) continue;
+      const c = rep.candidates[+b.dataset.ci], x = c.changes[+b.dataset.xi];
+      rows[c.rowIndex][x.key] = CHK.indexOf(x.key) >= 0 ? normV(x.to) : x.to; n++; touched.add(c.rowIndex);
+      clearMark(c.rowIndex, x.key); // 계획서대로 맞췄으니 붉은 표시를 지웁니다
+    }
+    closeOv();
+    if (!n) return msg("체크된 변경이 없어 표를 바꾸지 않았습니다.");
+    saveReason = "계획서 반영";
+    markDirty(); render();
+    msg(touched.size + "줄·" + n + "칸을 표에 넣었습니다(아직 저장 전). 확인하신 뒤 「저장」을 누르면 파일에 반영되고, 바로 앞 판은 이력에 남아 「이전 판으로 되돌리기」로 돌릴 수 있습니다. 마음에 안 들면 저장하지 말고 창을 닫으면 됩니다.");
+  };
+};
+
+/* ── 이전 판으로 되돌리기 ── */
+$("hist").onclick = async () => {
+  const list = await window.osam.refHistoryList();
+  if (!list.length) return msg("되돌릴 이전 판이 아직 없습니다. 저장할 때마다 바로 앞 판이 자동으로 남습니다.");
+  const body = `<div style="margin-bottom:8px;color:var(--soft)">저장·가져오기 때 바뀌기 직전의 표입니다(최근 60판). 고른 판으로 되돌리면 지금 표는 「되돌리기 직전」 판으로 남으므로, 되돌린 것도 다시 되돌릴 수 있습니다.${dirty ? "<br><b style='color:#b3261e'>아직 저장하지 않은 수정이 있습니다. 되돌리면 그 수정은 사라집니다.</b>" : ""}</div>` +
+    list.map((h, i) => `<div class="card"><h4>${esc(h.replacedAt)} <span class="tag">${esc(h.reason)}</span><span class="tag">${h.rows}줄</span><span style="flex:1"></span><button data-h="${i}">이 판으로 되돌리기</button></h4></div>`).join("");
+  openOv("기준표 이전 판", body, `<span style="flex:1"></span><button id="hClose">닫기</button>`);
+  $("hClose").onclick = closeOv;
+  document.querySelectorAll("#ovBody button[data-h]").forEach((b) => {
+    b.onclick = async () => {
+      const h = list[+b.dataset.h];
+      if (!confirm(h.replacedAt + " 이전 판(" + h.rows + "줄)으로 되돌립니다. 계속할까요?")) return;
+      const r = await window.osam.refHistoryRestore(h.id);
+      closeOv();
+      if (!r.ok) return msg(r.message, true);
+      rows = normRows(r.rows); diffMarks.clear(); dirty = false; $("save").textContent = "저장"; render();
+      msg("되돌렸습니다(" + rows.length + "줄). 되돌리기 직전의 표는 이력에 남았습니다.");
+    };
+  });
+};
+
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => { const mode = await window.osam.refMode(); const mb = document.createElement("div"); mb.id = "modeBar"; mb.textContent = (mode.mode === "server" ? "● " : "○ ") + mode.message; mb.style.cssText = "padding:6px 14px;font-size:12.5px;" + (mode.mode === "server" ? "background:#e8f3ee;color:#2f6f5e" : "background:#fbefd9;color:#b8741a;font-weight:700"); document.body.insertBefore(mb, document.body.firstChild); rows = normRows(await window.osam.refGet()); render(); if (!rows.length) msg("표가 비어 있습니다. 「엑셀 가져오기(바꾸기)」로 시간배분 엑셀을 불러오거나 「줄 추가」로 시작하십시오."); })();
+</script>
+</body>
+</html>

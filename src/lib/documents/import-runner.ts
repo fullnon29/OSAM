@@ -158,6 +158,8 @@ export async function importDocuments(params: {
   db: SupabaseClient;
   onProgress?: (p: ImportProgress) => void;
   shouldCancel?: () => boolean;
+  /** 「급여제공계획서 모니터링」으로 분류된 서류를 올린 뒤 부르는 처리(로컬 프로그램이 읽어 보관). 결과 안내 글을 돌려줍니다. */
+  onMonitoring?: (bytes: Uint8Array, filename: string) => Promise<string | null>;
 }): Promise<ImportResult> {
   const { db, onProgress, shouldCancel, only } = params;
 
@@ -264,12 +266,16 @@ export async function importDocuments(params: {
           narrativeCount += docNarratives;
         }
 
+        let monNote = "";
+        if (docTypes.includes("모니터링") && params.onMonitoring) {
+          try { monNote = (await params.onMonitoring(new Uint8Array(bytes), filename)) ?? ""; } catch (e) { monNote = "모니터링 읽기 실패: " + (e as Error).message; }
+        }
         seen.add(hash);
         uploaded++;
         if (match) matched++;
         details.push({
           filename, status: "uploaded", name: id.name, matched: !!match, date: worklog?.visitDate ?? assessDate,
-          note: (match ? `${match.name} 님에게 연결` : "수급자 표에 같은 인정번호가 없어 미연결") + (docNarratives ? ` · 서술 ${docNarratives}개 저장` : ""),
+          note: (match ? `${match.name} 님에게 연결` : "수급자 표에 같은 인정번호가 없어 미연결") + (docNarratives ? ` · 서술 ${docNarratives}개 저장` : "") + (monNote ? ` · ${monNote}` : ""),
         });
       }
     } catch (e) {

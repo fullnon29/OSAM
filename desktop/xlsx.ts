@@ -136,7 +136,7 @@ export async function readWorkbook(file: string): Promise<Sheet[]> {
 
 /* ── 쓰기 ──────────────────────────────────────────────────── */
 
-export type Cell = string | number | null | undefined;
+export type Cell = string | number | null | undefined | { v: string | number; red?: boolean };
 export type OutSheet = {
   name: string;
   /** 첫 줄은 제목 줄로 보고 굵게 칠합니다. */
@@ -185,15 +185,22 @@ function sheetXml(sheet: OutSheet): string {
   const rows = sheet.rows
     .map((row, r) => {
       const cells = row
-        .map((value, c) => {
+        .map((rawCell, c) => {
+          let value: string | number | null | undefined;
+          let isRed = false;
+          if (rawCell && typeof rawCell === "object" && "v" in rawCell) {
+            value = rawCell.v;
+            isRed = rawCell.red === true;
+          } else {
+            value = rawCell as string | number | null | undefined;
+          }
           if (value === null || value === undefined || value === "") return "";
           const ref = columnName(c) + (r + 1);
-          const style = r === 0 ? ' s="1"' : "";
+          const styleIdx = r === 0 ? 1 : isRed ? 2 : 0;
+          const style = ' s="' + styleIdx + '"';
           if (typeof value === "number" && Number.isFinite(value)) {
             return '<c r="' + ref + '"' + style + "><v>" + value + "</v></c>";
           }
-          // 글자는 공유 문자열 대신 칸 안에 바로 넣습니다. 파일이 조금
-          // 커지는 대신 만드는 쪽이 단순해 어긋날 여지가 없습니다.
           return (
             '<c r="' + ref + '"' + style + ' t="inlineStr"><is><t xml:space="preserve">' +
             escapeXml(String(value)) +
@@ -277,14 +284,16 @@ export async function writeWorkbook(file: string, sheets: OutSheet[]): Promise<v
     "xl/styles.xml",
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font>' +
-      "<font><b/><sz val=\"11\"/><name val=\"맑은 고딕\"/></font></fonts>" +
+      '<fonts count="3"><font><sz val="11"/><name val="맑은 고딕"/></font>' +
+      '<font><b/><sz val="11"/><name val="맑은 고딕"/></font>' +
+      '<font><b/><sz val="11"/><name val="맑은 고딕"/><color rgb="FFFF0000"/></font></fonts>' +
       '<fills count="2"><fill><patternFill patternType="none"/></fill>' +
       '<fill><patternFill patternType="gray125"/></fill></fills>' +
       '<borders count="1"><border/></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
       "</styleSheet>"
   );
 

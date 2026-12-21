@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>급여제공계획 (선생님 앱에 보일 내용)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<style>
+  :root { --ink:#26322d; --soft:#66746e; --line:#d8dfdb; --pine:#2f6f5e; --bg:#f6f8f7; --warn:#b8741a; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.45 "Malgun Gothic",sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; }
+  header { padding:10px 14px; background:#fff; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  header h1 { font-size:15px; margin:0 12px 0 0; }
+  button { font:inherit; padding:6px 11px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--pine); }
+  button:disabled { opacity:.5; cursor:default; }
+  button.primary { background:var(--pine); color:#fff; border-color:var(--pine); }
+  input[type=text], input[type=search], input[type=number], input[type=date], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; min-width:0; }
+  label.chk { display:inline-flex; gap:5px; align-items:center; color:var(--soft); font-size:12.5px; }
+  #msg { flex-basis:100%; color:var(--soft); min-height:18px; white-space:pre-wrap; }
+  #msg.err { color:var(--bad); }
+  main { flex:1; display:flex; min-height:0; }
+  #left { width:290px; border-right:1px solid var(--line); background:#fff; display:flex; flex-direction:column; min-height:0; }
+  #left .top { padding:8px; display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  #list { flex:1; overflow:auto; }
+  .el { padding:7px 10px; border-bottom:1px solid #eef1ef; cursor:pointer; display:flex; justify-content:space-between; gap:6px; align-items:center; }
+  .el:hover { background:#f3f7f5; }
+  .el.sel { background:#e6f0ec; }
+  .el small { color:var(--soft); font-size:11.5px; white-space:nowrap; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:9px; background:#e8efe9; color:var(--pine); }
+  .tag.none { background:#f2ece2; color:var(--warn); }
+  #right { flex:1; overflow:auto; padding:14px 18px; min-width:0; }
+  .grid2 { display:grid; grid-template-columns: 1fr 340px; gap:18px; align-items:start; }
+  h2 { font-size:14px; margin:16px 0 6px; }
+  .row { display:flex; gap:8px; align-items:center; margin:5px 0; }
+  .row input[type=text] { flex:1; }
+  .it { display:flex; gap:8px; align-items:flex-start; margin:5px 0; }
+  .it textarea { flex:1; min-height:46px; resize:vertical; }
+  .it.off textarea { background:#faf7f0; color:#7b6a45; }
+  .hint { color:var(--soft); font-size:12px; }
+  .phone { border:2px solid #cfd8d3; border-radius:18px; background:#f4f1ea; padding:12px; font-size:13px; position:sticky; top:0; }
+  .phone h3 { margin:0 0 6px; font-size:13px; }
+  .phone .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .phone ol { margin:4px 0 4px 18px; padding:0; }
+  .phone table { width:100%; border-collapse:collapse; }
+  .phone td { padding:2px 0; }
+  .phone td:last-child { text-align:right; }
+  .phone .cmt { background:#e9f3ef; border-radius:8px; padding:8px 10px; margin-top:8px; white-space:pre-wrap; }
+  .empty { color:var(--soft); padding:30px 10px; text-align:center; }
+  .ctag { font-size:11px; color:var(--soft); background:#eef1ef; border-radius:8px; padding:1px 7px; white-space:nowrap; align-self:flex-start; margin-top:6px; }
+  .tgrid { display:grid; grid-template-columns: 120px 1fr 78px 64px auto auto; gap:6px; align-items:center; margin:4px 0; }
+  .tgrid input { width:100%; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+  .chip { font-size:12px; padding:2px 9px; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; }
+  .chip.on { background:#e1efe9; border-color:var(--pine); color:var(--pine); }
+  details { margin-top:14px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  details summary { padding:7px 10px; cursor:pointer; color:var(--soft); }
+  details .body { padding:8px 12px 10px; white-space:pre-wrap; font-size:12.5px; max-height:260px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>급여제공계획 (선생님 앱에 보일 내용)</h1>
+  <label class="chk" title="새로 넣는 유의사항·시간 분배 항목을 선생님 앱에 처음부터 보이게 할지(기본은 숨김)">새로 넣는 항목 기본 노출:
+    <input type="checkbox" id="defCaution" /> 유의사항 <input type="checkbox" id="defTime" /> 시간 분배</label>
+  <span id="msg"></span>
+</header>
+<main>
+  <div id="left">
+    <div class="top">
+      <input type="search" id="q" placeholder="어르신 이름 찾기" style="flex:1" />
+      <select id="flt"><option value="all">전체</option><option value="has">계획서 있음</option><option value="no">계획서 없음</option></select>
+      <input type="text" id="newName" placeholder="어르신 이름 추가" style="flex:1" /><button id="addElder">추가</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="right"><div class="empty">왼쪽에서 어르신을 고르세요.</div></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const nm = (s) => String(s || "").replace(/\s/g, "");
+let elders = [];      // 이름 목록
+let plans = {};       // key -> row
+let cur = null;       // 편집 중: { name, form, dirty }
+const LABELS = ["신체활동지원", "인지활동지원", "정서지원", "일상생활지원,환경관리", "개인활동지원", "지역자원연계"];
+const CYCLES = ["일 1회", "일 2회", "일 3회", "주 1회", "주 2회", "주 3회", "필요시"];
+
+const msg = (t, err) => { $("msg").textContent = t || ""; $("msg").className = err ? "err" : ""; };
+const def = () => ({ planNo: "", appliedFrom: "", appliedTo: "", writtenAt: "", cautions: [], timeAlloc: [], comment: "", source: "manual", fetchedAt: "", goal: "", opinion: "" });
+const fromRow = (r) => !r ? def() : { planNo: r.planNo || "", appliedFrom: r.appliedFrom || "", appliedTo: r.appliedTo || "", writtenAt: r.writtenAt || "", cautions: (r.cautions || []).map((c) => ({ text: c.text || "", visible: !!c.visible, tag: c.tag || "" })), timeAlloc: (r.timeAlloc || []).map((t) => ({ group: t.group || "", label: t.label || "", cycle: t.cycle || "", minutes: t.minutes || 0, visible: !!t.visible })), comment: r.comment || "", source: r.source || "manual", fetchedAt: r.fetchedAt || "", goal: r.goal || "", opinion: r.opinion || "" };
+
+async function load() {
+  msg("읽는 중…");
+  try {
+    const r = await window.osam.planList();
+    elders = r.elders; plans = {};
+    for (const p of r.plans) plans[nm(p.name)] = p;
+    renderList(); msg("");
+  } catch (e) { msg("읽지 못했습니다: " + (e && e.message || e), true); }
+}
+
+function visCount(p) { return p ? p.cautions.filter((c) => c.visible && c.text.trim()).length + p.timeAlloc.filter((t) => t.visible && t.label.trim()).length : 0; }
+
+function renderList() {
+  const q = nm($("q").value), f = $("flt").value;
+  const all = [...new Set([...elders, ...Object.values(plans).map((p) => p.name)])].sort((a, b) => a.localeCompare(b, "ko"));
+  const box = $("list"); box.innerHTML = "";
+  for (const name of all) {
+    const p = plans[nm(name)];
+    if (q && !nm(name).includes(q)) continue;
+    if (f === "has" && !p) continue; if (f === "no" && p) continue;
+    const d = document.createElement("div");
+    d.className = "el" + (cur && nm(cur.name) === nm(name) ? " sel" : "");
+    const a = document.createElement("span"); a.textContent = name;
+    const b = document.createElement("small");
+    if (p) { const v = visCount(p); b.innerHTML = ""; const t = document.createElement("span"); t.className = "tag" + (v || p.comment ? "" : " none"); t.textContent = v || p.comment ? "노출 " + v + (p.comment ? "·코멘트" : "") : "숨김"; b.append((p.appliedTo ? p.appliedTo.slice(0, 7) + "까지 " : ""), t); }
+    else { const t = document.createElement("span"); t.className = "tag none"; t.textContent = "계획서 없음"; b.append(t); }
+    d.append(a, b); d.onclick = () => pick(name); box.appendChild(d);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="empty">해당하는 어르신이 없습니다.</div>';
+}
+
+function pick(name) {
+  if (cur && cur.dirty && nm(cur.name) !== nm(name) && !confirm("저장하지 않은 수정이 있습니다. 버리고 다른 어르신으로 넘어갈까요?")) return;
+  cur = { name, form: fromRow(plans[nm(name)]), dirty: false };
+  renderList(); renderEditor();
+}
+
+function touch() { cur.dirty = true; renderPreview(); $("saveBtn").disabled = false; $("saveBtn").textContent = "저장 (수정함)"; }
+
+function renderEditor() {
+  const f = cur.form, r = $("right");
+  r.innerHTML = "";
+  const wrap = document.createElement("div"); wrap.className = "grid2";
+  const ed = document.createElement("div");
+  ed.innerHTML = `<div class="row"><h2 style="margin:0">${cur.name.replace(/</g, "&lt;")} 어르신</h2><span class="hint" id="srcTag"></span><span style="flex:1"></span><button id="saveBtn" class="primary" disabled>저장</button></div>
+    <h2>계획서 정보</h2>
+    <div class="row"><label>계획서 번호 <input type="text" id="fNo" style="width:160px" /></label>
+      <label>적용기간 <input type="date" id="fFrom" /> ~ <input type="date" id="fTo" /></label>
+      <label>작성일 <input type="date" id="fWr" /></label></div>
+    <h2>유의사항(특이사항) <span class="hint">— 「노출」을 체크한 줄만 선생님 앱에 갑니다</span></h2>
+    <div id="cList"></div>
+    <div class="row"><button id="cAdd">+ 항목 추가</button>
+      <button id="cShowAll">모두 노출</button><button id="cHideAll">모두 숨김</button></div>
+    <div class="row"><textarea id="cPaste" rows="3" style="flex:1" placeholder="계획서의 유의사항을 통째로 붙여 넣고 「줄로 나누어 넣기」를 누르면 1. 2. 3. 번호별로 나뉩니다."></textarea><button id="cSplit">줄로 나누어 넣기</button></div>
+    <h2>시간 분배 <span class="hint">— 「노출」을 체크한 항목만 선생님 앱에 갑니다</span></h2>
+    <div class="hint">영역 이름을 누르면 그 영역 전체를 노출/숨김으로 바꿉니다.</div>
+    <div class="chips" id="tChips"></div>
+    <div id="tList"></div>
+    <div class="row"><button id="tAdd">+ 항목 추가</button><button id="tShowAll">모두 노출</button><button id="tHideAll">모두 숨김</button><span class="hint" id="tTotal"></span></div>
+    <h2>센터 코멘트 <span class="hint">— 선생님 앱 카드 맨 아래에 나옵니다(비워 두면 안 나옵니다)</span></h2>
+    <textarea id="fCmt" rows="4" style="width:100%" placeholder="예) 낮잠 시간대(13~15시)에는 방문 전에 연락 부탁드립니다."></textarea>
+    ${f.goal || f.opinion ? `<details><summary>포털 계획서의 목표·종합의견 원문 (센터 참고용 — 선생님 앱에는 나가지 않습니다)</summary><div class="body" id="refText"></div></details>` : ""}`;
+  const pv = document.createElement("div");
+  pv.innerHTML = `<div class="phone"><h3>📱 선생님 폰에 보이는 모양</h3><div id="pv"></div><div class="hint" style="margin-top:8px">숨김으로 둔 내용은 폰으로 전송되지 않습니다.</div></div>`;
+  wrap.append(ed, pv); r.appendChild(wrap);
+  $("fNo").value = f.planNo; $("fFrom").value = f.appliedFrom; $("fTo").value = f.appliedTo; $("fWr").value = f.writtenAt; $("fCmt").value = f.comment;
+  $("srcTag").textContent = f.source === "portal" ? "· 포털에서 받음 " + (f.fetchedAt || "").slice(0, 10) : (plans[nm(cur.name)] ? "· 직접 입력" : "· 아직 저장된 계획서가 없습니다");
+  for (const [id, k] of [["fNo", "planNo"], ["fFrom", "appliedFrom"], ["fTo", "appliedTo"], ["fWr", "writtenAt"], ["fCmt", "comment"]]) $(id).oninput = () => { f[k] = $(id).value; touch(); };
+  const cl = () => {
+    const box = $("cList"); box.innerHTML = "";
+    f.cautions.forEach((c, i) => {
+      const d = document.createElement("div"); d.className = "it" + (c.visible ? "" : " off");
+      const ta = document.createElement("textarea"); ta.value = c.text; ta.oninput = () => { c.text = ta.value; touch(); };
+      const lab = document.createElement("label"); lab.className = "chk"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = c.visible; cb.onchange = () => { c.visible = cb.checked; d.classList.toggle("off", !cb.checked); touch(); }; lab.append(cb, "노출");
+      const x = document.createElement("button"); x.textContent = "×"; x.title = "이 항목 지우기"; x.onclick = () => { f.cautions.splice(i, 1); cl(); touch(); };
+      const up = document.createElement("button"); up.textContent = "↑"; up.disabled = i === 0; up.onclick = () => { [f.cautions[i - 1], f.cautions[i]] = [f.cautions[i], f.cautions[i - 1]]; cl(); touch(); };
+      if (c.tag) { const tg = document.createElement("span"); tg.className = "ctag"; tg.textContent = c.tag.length > 14 ? c.tag.slice(0, 14) + "…" : c.tag; tg.title = c.tag; d.append(tg); }
+      d.append(ta, lab, up, x); box.appendChild(d);
+    });
+    if (!f.cautions.length) box.innerHTML = '<div class="hint">유의사항이 없습니다. 「항목 추가」나 붙여 넣기로 넣으세요.</div>';
+  };
+  const tl = () => {
+    const box = $("tList"); box.innerHTML = "";
+    let sum = 0;
+    f.timeAlloc.forEach((t, i) => {
+      const d = document.createElement("div"); d.className = "tgrid";
+      const gp = document.createElement("input"); gp.type = "text"; gp.setAttribute("list", "labels"); gp.value = t.group; gp.placeholder = "영역"; gp.oninput = () => { t.group = gp.value; touch(); };
+      const lb = document.createElement("input"); lb.type = "text"; lb.value = t.label; lb.placeholder = "항목(예: 틀니관리)"; lb.oninput = () => { t.label = lb.value; touch(); };
+      const cy = document.createElement("input"); cy.type = "text"; cy.setAttribute("list", "cycles"); cy.value = t.cycle; cy.placeholder = "주기"; cy.oninput = () => { t.cycle = cy.value; touch(); };
+      const mi = document.createElement("input"); mi.type = "number"; mi.min = "0"; mi.step = "5"; mi.value = t.minutes; mi.oninput = () => { t.minutes = Number(mi.value) || 0; totals(); touch(); };
+      const lab = document.createElement("label"); lab.className = "chk"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = t.visible; cb.onchange = () => { t.visible = cb.checked; chips(); touch(); }; lab.append(cb, "노출");
+      const x = document.createElement("button"); x.textContent = "×"; x.onclick = () => { f.timeAlloc.splice(i, 1); tl(); touch(); };
+      d.append(gp, lb, cy, mi, lab, x); box.appendChild(d);
+    });
+    totals(); chips();
+  };
+  const daily = (cy) => { const m = /^일\s*(\d+)\s*회/.exec(String(cy || "").trim()); return m ? Number(m[1]) : 0; };
+  const totals = () => { const all = f.timeAlloc; const per = all.reduce((a, t) => a + daily(t.cycle) * (Number(t.minutes) || 0), 0); $("tTotal").textContent = all.length ? "매 방문(일 주기 항목) 합계 " + per + "분" : ""; };
+  const chips = () => {
+    const box = $("tChips"); if (!box) return; box.innerHTML = "";
+    const groups = [...new Set(f.timeAlloc.map((t) => t.group || "(영역 없음)"))];
+    for (const g of groups) {
+      const items = f.timeAlloc.filter((t) => (t.group || "(영역 없음)") === g);
+      const on = items.length && items.every((t) => t.visible);
+      const b = document.createElement("button"); b.className = "chip" + (on ? " on" : ""); b.textContent = (on ? "✓ " : "") + g + " (" + items.length + ")";
+      b.onclick = () => { const to = !on; items.forEach((t) => (t.visible = to)); tl(); touch(); };
+      box.appendChild(b);
+    }
+  };
+  if (!$("labels")) { const dl = document.createElement("datalist"); dl.id = "labels"; dl.innerHTML = LABELS.map((l) => `<option value="${l}">`).join(""); document.body.appendChild(dl); const dc = document.createElement("datalist"); dc.id = "cycles"; dc.innerHTML = CYCLES.map((l) => `<option value="${l}">`).join(""); document.body.appendChild(dc); }
+  cl(); tl(); renderPreview();
+  $("cAdd").onclick = () => { f.cautions.push({ text: "", visible: $("defCaution").checked }); cl(); touch(); };
+  $("cShowAll").onclick = () => { f.cautions.forEach((c) => (c.visible = true)); cl(); touch(); };
+  $("cHideAll").onclick = () => { f.cautions.forEach((c) => (c.visible = false)); cl(); touch(); };
+  $("cSplit").onclick = () => {
+    const t = $("cPaste").value.replace(/\r/g, "").trim();
+    if (!t) return;
+    // 줄 맨 앞의 "1." "2)" "①" 같은 번호에서 항목을 나눈다. 번호가 이어지는 줄은 앞 항목에 붙인다.
+    const items = [];
+    for (const line of t.split("\n")) {
+      const m = /^\s*(?:\d{1,2}[.)]|[①-⑳]|[-•·])\s*(.*)$/.exec(line);
+      if (m) items.push(m[1].trim()); else if (items.length) items[items.length - 1] += (items[items.length - 1] ? " " : "") + line.trim(); else items.push(line.trim());
+    }
+    for (const x of items.filter(Boolean)) f.cautions.push({ text: x, visible: $("defCaution").checked });
+    $("cPaste").value = ""; cl(); touch();
+  };
+  $("tAdd").onclick = () => { f.timeAlloc.push({ group: "", label: "", cycle: "", minutes: 0, visible: $("defTime").checked }); tl(); touch(); };
+  $("tShowAll").onclick = () => { f.timeAlloc.forEach((t) => (t.visible = true)); tl(); touch(); };
+  $("tHideAll").onclick = () => { f.timeAlloc.forEach((t) => (t.visible = false)); tl(); touch(); };
+  if ($("refText")) $("refText").textContent = (f.goal ? "[목표]\n" + f.goal + "\n\n" : "") + (f.opinion ? "[종합의견]\n" + f.opinion : "");
+  $("saveBtn").onclick = save;
+}
+
+function renderPreview() {
+  const f = cur.form, box = $("pv");
+  const cs = f.cautions.filter((c) => c.visible && c.text.trim()), ts = f.timeAlloc.filter((t) => t.visible && t.label.trim());
+  const cm = f.comment.trim();
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  if (!cs.length && !ts.length && !cm) { box.innerHTML = '<div class="hint">노출로 지정한 내용이 없어 선생님 앱에는 이 어르신 계획서가 보이지 않습니다.</div>'; return; }
+  box.innerHTML = `<div class="card"><b>${esc(cur.name)} 어르신</b>${f.appliedFrom || f.appliedTo ? `<div class="hint">적용 ${esc(f.appliedFrom || "")} ~ ${esc(f.appliedTo || "")}</div>` : ""}
+    ${cs.length ? `<div style="margin-top:6px"><b>유의사항</b><ol>${cs.map((c) => `<li>${esc(c.text)}</li>`).join("")}</ol></div>` : ""}
+    ${ts.length ? `<div style="margin-top:6px"><b>시간 분배</b><table>${[...new Set(ts.map((t) => t.group || ""))].map((g) => (g ? `<tr><td colspan="2" style="padding-top:5px;color:#2f6f5e"><b>${esc(g)}</b></td></tr>` : "") + ts.filter((t) => (t.group || "") === g).map((t) => `<tr><td>${esc(t.label)}${t.cycle ? ` <span style="color:#66746e">(${esc(t.cycle)})</span>` : ""}</td><td>${t.minutes}분</td></tr>`).join("")).join("")}${ts.length === f.timeAlloc.length && f.timeAlloc.some((t) => /^일\s*\d/.test(t.cycle || "")) ? `<tr><td><b>매 방문 합계(일 주기)</b></td><td><b>${f.timeAlloc.reduce((a, t) => { const m = /^일\s*(\d+)\s*회/.exec(String(t.cycle || "").trim()); return a + (m ? Number(m[1]) : 0) * (Number(t.minutes) || 0); }, 0)}분</b></td></tr>` : ""}</table></div>` : ""}
+    ${cm ? `<div class="cmt"><b>센터 코멘트</b><br>${esc(cm)}</div>` : ""}</div>`;
+}
+
+async function save() {
+  const f = cur.form;
+  $("saveBtn").disabled = true; msg("저장하는 중…");
+  try {
+    const r = await window.osam.planSave({ name: cur.name, ...f });
+    if (!r.ok) { msg(r.message || "저장하지 못했습니다.", true); $("saveBtn").disabled = false; return; }
+    plans[nm(cur.name)] = r.plan; cur.form = fromRow(r.plan); cur.dirty = false;
+    renderList(); renderEditor(); msg("저장했습니다." + (r.versioned ? " (이전 계획서는 기록으로 남겼습니다)" : ""));
+  } catch (e) { msg("저장하지 못했습니다: " + (e && e.message || e), true); $("saveBtn").disabled = false; }
+}
+
+$("q").oninput = renderList; $("flt").onchange = renderList;
+$("addElder").onclick = () => { const n = $("newName").value.trim(); if (!n) return; if (!elders.some((e) => nm(e) === nm(n))) elders.push(n); $("newName").value = ""; pick(n); };
+try { $("defCaution").checked = localStorage.getItem("planDefCaution") === "1"; $("defTime").checked = localStorage.getItem("planDefTime") === "1"; } catch {}
+$("defCaution").onchange = () => { try { localStorage.setItem("planDefCaution", $("defCaution").checked ? "1" : "0"); } catch {} };
+$("defTime").onchange = () => { try { localStorage.setItem("planDefTime", $("defTime").checked ? "1" : "0"); } catch {} };
+load();
+</script>
+</body>
+</html>

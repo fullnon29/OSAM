@@ -11,7 +11,9 @@ import { formatBmi } from "./assessment-metrics";
 type Responses = Record<string, string | string[] | number | undefined>;
 
 function loadFontBytes(file: string) {
-  return readFileSync(path.join(process.cwd(), "src/assets/fonts", file));
+  // 데스크톱 프로그램은 OSAM_ASSET_ROOT 로 자원 폴더를 알려 줍니다(웹은 그대로 작업 폴더 기준).
+  const root = process.env.OSAM_ASSET_ROOT ?? path.join(process.cwd(), "src/assets");
+  return readFileSync(path.join(root, "fonts", file));
 }
 
 // The embedded Korean font subset only covers Hangul + basic ASCII, so any

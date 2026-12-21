@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>직원 목록 (평가 길잡이 앱)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<style>
+  :root { --ink:#26322d; --soft:#66746e; --line:#d8dfdb; --pine:#2f6f5e; --bg:#f6f8f7; --warn:#b8741a; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.45 "Malgun Gothic",sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; }
+  header { padding:10px 14px; background:#fff; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:15px; margin:0 12px 0 0; }
+  button { font:inherit; padding:6px 11px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--pine); }
+  button:disabled { opacity:.5; cursor:default; }
+  button.primary { background:var(--pine); color:#fff; border-color:var(--pine); }
+  input[type=search], select.f { font:inherit; padding:6px 9px; border:1px solid var(--line); border-radius:6px; }
+  input[type=search] { width:150px; }
+  #msg { flex-basis:100%; color:var(--soft); min-height:18px; white-space:pre-wrap; }
+  #msg.err { color:var(--bad); }
+  main { flex:1; display:flex; min-height:0; }
+  #wrap { flex:1; overflow:auto; background:#fff; }
+  table { border-collapse:collapse; min-width:100%; }
+  th, td { border:1px solid var(--line); padding:0; }
+  th { position:sticky; top:0; background:#eef3f0; font-weight:600; padding:6px 4px; z-index:2; white-space:nowrap; }
+  td input[type=text], td select { width:100%; border:0; padding:5px 6px; font:inherit; background:transparent; min-width:0; }
+  td input:focus, td select:focus { outline:2px solid var(--pine); outline-offset:-2px; background:#fffef5; }
+  td.c { text-align:center; padding:0 6px; white-space:nowrap; }
+  tr.dirty td { background:#fffbea; }
+  tr.sel td { box-shadow: inset 0 0 0 9999px rgba(47,111,94,.07); }
+  tr.off td { color:#8a948f; }
+  tr.err td { background:#fde8e6; }
+  aside { width:380px; border-left:1px solid var(--line); background:#fff; display:flex; flex-direction:column; min-height:0; }
+  aside h2 { font-size:14px; margin:0; padding:10px 12px; border-bottom:1px solid var(--line); }
+  #cares { flex:1; overflow:auto; padding:8px 12px; }
+  .care { display:grid; grid-template-columns: 110px 1fr 26px; gap:6px; margin-bottom:6px; }
+  .care input { width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:5px; font:inherit; }
+  .care button { padding:2px 0; }
+  .hint { padding:8px 14px; color:var(--soft); font-size:12px; background:#fff; border-top:1px solid var(--line); }
+  .empty { color:var(--soft); padding:14px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>직원 목록 (평가 길잡이 앱)</h1>
+  <button id="reload" title="앱 DB에서 다시 읽습니다(저장하지 않은 수정은 사라집니다)">새로 읽기</button>
+  <button id="add">직원 추가</button>
+  <select id="flt" class="f">
+    <option value="on">재직만</option>
+    <option value="all">전체(퇴사 포함)</option>
+    <option value="off">퇴사만</option>
+  </select>
+  <input type="search" id="q" placeholder="이름 찾기" />
+  <button id="save" class="primary">저장</button>
+  <span id="count" style="color:var(--soft)"></span>
+  <div id="msg"></div>
+</header>
+<main>
+  <div id="wrap"><table id="tbl"></table></div>
+  <aside>
+    <h2 id="ctitle">담당 어르신</h2>
+    <div id="cares"><div class="empty">왼쪽에서 직원 줄을 누르면 담당 어르신을 고칠 수 있습니다.</div></div>
+    <div style="padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:8px">
+      <button id="careAdd" disabled>어르신 추가</button>
+      <span style="color:var(--soft);font-size:12px;align-self:center">주의점은 선생님 앱에도 보입니다.</span>
+    </div>
+  </aside>
+</main>
+<div class="hint">
+  칸을 눌러 바로 고치고 <b>저장</b>을 누르면 앱 DB에 반영됩니다(노란 줄이 고친 줄). 삭제는 하지 않고, <b>재직</b> 칸을 끄면 퇴사 처리(앱 연결도 해제)됩니다.
+  휴대전화·생년월일·입사일은 숫자/날짜 형식(예: 01012345678 · 650312 · 2026-03-01)으로 적습니다. 이름과 휴대전화가 같은 직원은 둘 수 없습니다.
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let rows = [];          // { key, id|null, ...fields, cares, orig, caresDirty, error }
+let hasExtra = true;
+let sel = null;
+let seq = 0;
+
+const FIELDS = ["name", "role", "phone", "birth", "hiredAt", "kinCare", "healthCheckedAt", "isActive"];
+const LABEL = { name: "이름", role: "역할", phone: "휴대전화", birth: "생년월일", hiredAt: "입사일", kinCare: "친족케어", healthCheckedAt: "건강검진", isActive: "재직" };
+
+const clone = (r) => { const o = {}; for (const f of FIELDS) o[f] = r[f]; return o; };
+const changedFields = (r) => r.id ? FIELDS.filter((f) => r[f] !== r.orig[f]).map((f) => LABEL[f]) : FIELDS.map((f) => LABEL[f]);
+const isDirty = (r) => !r.id || r.caresDirty || changedFields(r).length > 0;
+
+function msg(t, err) { $("msg").textContent = t || ""; $("msg").className = err ? "err" : ""; }
+
+async function load() {
+  msg("읽는 중…");
+  try {
+    const r = await window.osam.staffList();
+    hasExtra = r.hasExtraCols;
+    rows = r.rows.map((x) => ({ ...x, key: "k" + (++seq), orig: clone(x), caresDirty: false, error: "" }));
+    sel = null;
+    render();
+    renderCares();
+    msg(hasExtra ? "" : "DB에 친족케어·건강검진 칸이 아직 없어 두 칸은 저장되지 않습니다(마이그레이션 0017 실행 후 사용).");
+  } catch (e) { msg("읽지 못했습니다: " + (e && e.message || e), true); }
+}
+
+function visible() {
+  const q = $("q").value.replace(/\s/g, "");
+  const f = $("flt").value;
+  return rows.filter((r) => (f === "all" || (f === "on") === r.isActive || !r.id) && (!q || r.name.replace(/\s/g, "").includes(q)));
+}
+
+function render() {
+  const vis = visible();
+  const th = ["이름", "역할", "휴대전화", "생년월일", "입사일", "친족케어", "건강검진(최종)", "재직", "앱 연결", "담당 어르신"];
+  const t = $("tbl");
+  t.innerHTML = "<thead><tr>" + th.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead>";
+  const tb = document.createElement("tbody");
+  for (const r of vis) {
+    const tr = document.createElement("tr");
+    tr.className = [isDirty(r) ? "dirty" : "", r.key === sel ? "sel" : "", r.isActive ? "" : "off", r.error ? "err" : ""].join(" ");
+    if (r.error) tr.title = r.error;
+    const text = (f, w, ph) => { const td = document.createElement("td"); const i = document.createElement("input"); i.type = "text"; i.value = r[f] ?? ""; i.style.minWidth = w + "px"; if (ph) i.placeholder = ph; i.oninput = () => { r[f] = i.value; r.error = ""; mark(tr, r); }; i.onfocus = () => pick(r, tr); td.appendChild(i); return td; };
+    tr.appendChild(text("name", 80));
+    { const td = document.createElement("td"); const s = document.createElement("select"); s.innerHTML = '<option value="employee">직원</option><option value="social_worker">사회복지사</option>'; s.value = r.role; s.onchange = () => { r.role = s.value; mark(tr, r); }; td.appendChild(s); tr.appendChild(td); }
+    tr.appendChild(text("phone", 110, "01012345678"));
+    tr.appendChild(text("birth", 70, "650312"));
+    tr.appendChild(text("hiredAt", 90, "2026-03-01"));
+    { const td = document.createElement("td"); td.className = "c"; const c = document.createElement("input"); c.type = "checkbox"; c.checked = !!r.kinCare; c.disabled = !hasExtra; c.onchange = () => { r.kinCare = c.checked; mark(tr, r); }; td.appendChild(c); tr.appendChild(td); }
+    { const x = text("healthCheckedAt", 90, "2026-03-01"); x.firstChild.disabled = !hasExtra; tr.appendChild(x); }
+    { const td = document.createElement("td"); td.className = "c"; const c = document.createElement("input"); c.type = "checkbox"; c.checked = !!r.isActive; c.onchange = () => { r.isActive = c.checked; tr.classList.toggle("off", !c.checked); mark(tr, r); }; td.appendChild(c); tr.appendChild(td); }
+    { const td = document.createElement("td"); td.className = "c"; td.textContent = r.id ? (r.devices ? r.devices + "대" : "—") : ""; tr.appendChild(td); }
+    { const td = document.createElement("td"); td.className = "c"; td.textContent = r.cares.length + "명"; td.style.cursor = "pointer"; td.onclick = () => pick(r, tr); tr.appendChild(td); }
+    tr.onclick = (e) => { if (e.target.tagName === "TD") pick(r, tr); };
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  $("count").textContent = vis.length + "명 표시 / 전체 " + rows.length + "명 · 고친 줄 " + rows.filter(isDirty).length;
+}
+
+function mark(tr, r) { tr.classList.toggle("dirty", isDirty(r)); $("count").textContent = visible().length + "명 표시 / 전체 " + rows.length + "명 · 고친 줄 " + rows.filter(isDirty).length; }
+
+function pick(r, tr) {
+  if (sel === r.key) return;
+  sel = r.key;
+  for (const x of document.querySelectorAll("#tbl tr.sel")) x.classList.remove("sel");
+  if (tr) tr.classList.add("sel");
+  renderCares();
+}
+
+function renderCares() {
+  const r = rows.find((x) => x.key === sel);
+  const box = $("cares");
+  $("careAdd").disabled = !r;
+  if (!r) { $("ctitle").textContent = "담당 어르신"; box.innerHTML = '<div class="empty">왼쪽에서 직원 줄을 누르면 담당 어르신을 고칠 수 있습니다.</div>'; return; }
+  $("ctitle").textContent = (r.name || "새 직원") + " — 담당 어르신 " + r.cares.length + "명";
+  box.innerHTML = "";
+  if (!r.cares.length) box.innerHTML = '<div class="empty">담당 어르신이 없습니다. 「어르신 추가」로 적을 수 있습니다.</div>';
+  r.cares.forEach((c, i) => {
+    const d = document.createElement("div"); d.className = "care";
+    const a = document.createElement("input"); a.value = c.elder; a.placeholder = "어르신 이름"; a.oninput = () => { c.elder = a.value; touch(r); };
+    const b = document.createElement("input"); b.value = c.cautions; b.placeholder = "케어 시 주의점(선택)"; b.oninput = () => { c.cautions = b.value; touch(r); };
+    const x = document.createElement("button"); x.textContent = "×"; x.title = "이 어르신 빼기"; x.onclick = () => { r.cares.splice(i, 1); touch(r); renderCares(); render(); };
+    d.append(a, b, x); box.appendChild(d);
+  });
+}
+function touch(r) { r.caresDirty = true; const tr = [...document.querySelectorAll("#tbl tr")].find((t) => t.classList.contains("sel")); if (tr) mark(tr, r); }
+
+$("careAdd").onclick = () => { const r = rows.find((x) => x.key === sel); if (!r) return; if (r.cares.length >= 30) { msg("담당 어르신은 30명까지 적을 수 있습니다.", true); return; } r.cares.push({ elder: "", cautions: "" }); r.caresDirty = true; renderCares(); render(); const inputs = $("cares").querySelectorAll(".care input"); if (inputs.length >= 2) inputs[inputs.length - 2].focus(); };
+
+$("add").onclick = () => {
+  const r = { key: "k" + (++seq), id: null, name: "", role: "employee", isActive: true, phone: "", birth: "", hiredAt: "", kinCare: false, healthCheckedAt: "", via: "", devices: 0, cares: [], orig: {}, caresDirty: false, error: "" };
+  rows.unshift(r); $("flt").value = "all"; $("q").value = ""; sel = r.key; render(); renderCares();
+  const first = document.querySelector("#tbl tbody tr td input"); if (first) first.focus();
+};
+
+$("save").onclick = async () => {
+  const dirty = rows.filter(isDirty);
+  if (!dirty.length) { msg("고친 곳이 없습니다."); return; }
+  const bad = dirty.filter((r) => !r.name.trim());
+  if (bad.length) { msg("이름이 빈 줄이 있습니다.", true); return; }
+  $("save").disabled = true; msg("저장하는 중…");
+  const items = dirty.map((r) => ({ key: r.key, id: r.id, name: r.name, role: r.role, isActive: r.isActive, phone: r.phone, birth: r.birth, hiredAt: r.hiredAt, kinCare: r.kinCare, healthCheckedAt: r.healthCheckedAt, cares: r.caresDirty || !r.id ? r.cares : undefined, changed: changedFields(r) }));
+  try {
+    const res = await window.osam.staffSave(items);
+    let ok = 0; const errs = [];
+    for (const x of res) {
+      const r = rows.find((y) => y.key === x.key); if (!r) continue;
+      if (x.ok) { ok++; r.id = x.id || r.id; r.orig = clone(r); r.caresDirty = false; r.error = ""; }
+      else { r.error = x.error || "저장 실패"; errs.push((r.name || "(이름 없음)") + ": " + r.error); }
+    }
+    render(); renderCares();
+    msg(ok + "건 저장했습니다." + (errs.length ? "\n저장하지 못한 줄 " + errs.length + "건(빨간 줄)\n" + errs.join("\n") : ""), errs.length > 0);
+  } catch (e) { msg("저장하지 못했습니다: " + (e && e.message || e), true); }
+  $("save").disabled = false;
+};
+
+$("reload").onclick = () => { if (rows.some(isDirty) && !confirm("저장하지 않은 수정이 사라집니다. 다시 읽을까요?")) return; load(); };
+$("q").oninput = render;
+$("flt").onchange = render;
+load();
+</script>
+</body>
+</html>

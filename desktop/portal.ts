@@ -12,8 +12,8 @@
 // 로그인 상태는 창을 닫아도 유지됩니다(persist 세션). 매번 로그인하지 않아도
 // 되도록 한 것이며, 저장되는 것은 브라우저 쿠키뿐입니다.
 
-import { BrowserWindow, session } from "electron";
-import { readFileSync } from "node:fs";
+import { app, BrowserWindow, screen, session } from "electron";
+import { appendFileSync, readFileSync } from "node:fs";
 import { extractPdfText } from "../src/lib/documents/extract-text";
 import {
   STEP_CLICK_PRINT,
@@ -40,7 +40,9 @@ let portalWindow: BrowserWindow | null = null;
 
 export type DownloadEvent =
   | { kind: "saved"; file: string; bytes: number }
-  | { kind: "failed"; file: string; reason: string };
+  | { kind: "failed"; file: string; reason: string }
+  /** 사람이 받은 PDF 를 열어 보고 어르신·서류 종류·날짜로 이름을 바꿔 두었을 때 */
+  | { kind: "sorted"; file: string; message: string };
 
 /** 파일 이름에 쓸 수 없는 글자를 걷어 냅니다. */
 function safeName(name: string): string {
@@ -81,26 +83,306 @@ function uniquePath(dir: string, name: string): string {
 function attachWindowBehavior(wc: Electron.WebContents): void {
   wc.setWindowOpenHandler(({ url }) => {
     const isBlank = !url || url === "about:blank" || url.startsWith("about:");
-    if (isBlank || url.startsWith("http://") || url.startsWith("https://")) {
+    // blob: 은 화면이 방금 만든 파일 주소입니다. 엑셀 내려받기를 이 방식으로 여는 화면이 있어
+    // 막으면 다운로드가 조용히 사라집니다. (같은 세션의 창으로 열어 will-download 로 받습니다.)
+    if (isBlank || url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:")) {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
           width: 1100,
           height: 800,
+          autoHideMenuBar: true, // 빈 창에 File/Edit/View 메뉴줄이 뜨지 않게
           webPreferences: { partition: PARTITION, contextIsolation: true, sandbox: true },
         },
       };
     }
     // javascript:, ms-windows-store: 같은 것은 열지 않습니다.
+    dlLog("창 열기 거부: " + String(url).slice(0, 120));
     return { action: "deny" };
   });
 
   // 그렇게 열린 창이 또 창을 여는 경우가 있어 같은 규칙을 물려줍니다.
-  wc.on("did-create-window", (child) => attachWindowBehavior(child.webContents));
+  wc.on("did-create-window", (child) => {
+    attachWindowBehavior(child.webContents);
+    tidyMainPortalWindow(wc, child);
+  });
+}
+
+/**
+ * 로그인 뒤 포털이 '장기요양정보시스템' 창을 새로 띄우면 화면이 두 개가 됩니다(로그인용 포털 창 + 업무 창).
+ * 업무는 새 창에서만 하므로, 그 창이 뜨면 처음 포털 창은 숨기고 업무 창을 크게 합니다.
+ * 닫지 않고 숨기기만 하는 까닭: 포털이 창을 닫을 때 로그아웃을 시키는 경우가 있어, 닫으면 업무 창의 로그인이
+ * 풀릴 수 있기 때문입니다. 업무 창을 닫으면 숨겼던 포털 창이 다시 나타납니다(다시 로그인할 수 있게).
+ */
+function tidyMainPortalWindow(opener: Electron.WebContents, child: BrowserWindow): void {
+  if (!portalWindow || portalWindow.isDestroyed() || opener !== portalWindow.webContents) return;
+  let hidden = false;
+  child.webContents.on("page-title-updated", (_e, title) => {
+    if (hidden || !/장기요양정보시스템/.test(title)) return;
+    if (!portalWindow || portalWindow.isDestroyed() || child.isDestroyed()) return;
+    hidden = true;
+    portalWindow.hide();
+    bigWindows.add(child);
+    fitPortalWindow(child);
+    child.focus();
+  });
+  child.once("closed", () => {
+    bigWindows.delete(child);
+    if (hidden && portalWindow && !portalWindow.isDestroyed()) portalWindow.show();
+    setTimeout(undockIfNoPortal, 300);
+  });
+}
+
+/* ── 앱 패널을 포털 오른쪽에 붙이기 ─────────────────────────────
+   포털로 일하는 동안 이 프로그램 창을 화면 오른쪽 띠(PANEL_W)로 붙이고, 포털 창은 나머지 왼쪽을 채웁니다.
+   '숨기기'를 누르면 패널을 숨기고 포털이 화면 전체를 씁니다. 화면 오른쪽 가운데의 ◀ 탭을 누르면 다시 나옵니다.
+   포털 창이 모두 닫히면 패널은 원래 크기·자리로 돌아갑니다. */
+
+const PANEL_W = 520;
+let panelWin: BrowserWindow | null = null;
+let panelDocked = false;
+let panelHidden = false;
+let panelPrev: Electron.Rectangle | null = null;
+let tabWin: BrowserWindow | null = null;
+let panelListener: ((docked: boolean, hidden: boolean) => void) | null = null;
+/** 화면 크기로 맞춰 줄 포털 창(로그인 창·업무 창). 공지 같은 작은 팝업은 넣지 않습니다. */
+const bigWindows = new Set<BrowserWindow>();
+
+export function setPanelWindow(win: BrowserWindow, listener: (docked: boolean, hidden: boolean) => void): void {
+  panelWin = win;
+  panelListener = listener;
+}
+
+function notifyPanel(): void {
+  try {
+    panelListener?.(panelDocked, panelHidden);
+  } catch {
+    /* 화면이 닫혔으면 그만입니다. */
+  }
+}
+
+function fitPortalWindow(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+  if (!panelDocked || !panelWin || panelWin.isDestroyed()) {
+    win.maximize();
+    return;
+  }
+  const wa = screen.getDisplayMatching(panelWin.getBounds()).workArea;
+  if (win.isMaximized()) win.unmaximize();
+  win.setBounds({ x: wa.x, y: wa.y, width: panelHidden ? wa.width : wa.width - PANEL_W, height: wa.height });
+}
+
+function refitPortalWindows(): void {
+  for (const w of bigWindows) fitPortalWindow(w);
+}
+
+function dockPanel(): void {
+  if (!panelWin || panelWin.isDestroyed() || panelDocked) return;
+  panelPrev = panelWin.getBounds();
+  if (panelWin.isMaximized()) panelWin.unmaximize();
+  if (panelWin.isMinimized()) panelWin.restore();
+  const wa = screen.getDisplayMatching(panelWin.getBounds()).workArea;
+  panelDocked = true;
+  panelHidden = false;
+  panelWin.setBounds({ x: wa.x + wa.width - PANEL_W, y: wa.y, width: PANEL_W, height: wa.height });
+  panelWin.show();
+  refitPortalWindows();
+  notifyPanel();
+}
+
+function undockIfNoPortal(): void {
+  if (!panelDocked || portalWindows().length) return;
+  panelDocked = false;
+  panelHidden = false;
+  if (tabWin && !tabWin.isDestroyed()) tabWin.destroy();
+  tabWin = null;
+  if (panelWin && !panelWin.isDestroyed()) {
+    panelWin.show();
+    if (panelPrev) panelWin.setBounds(panelPrev);
+  }
+  notifyPanel();
+}
+
+function showTab(): void {
+  if (tabWin && !tabWin.isDestroyed()) {
+    tabWin.show();
+    return;
+  }
+  if (!panelWin || panelWin.isDestroyed()) return;
+  const wa = screen.getDisplayMatching(panelWin.getBounds()).workArea;
+  tabWin = new BrowserWindow({
+    width: 30,
+    height: 140,
+    x: wa.x + wa.width - 30,
+    y: wa.y + Math.round(wa.height / 2) - 70,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    // 우리가 만든 고정 화면만 싣는 작은 탭이라 신호를 보내는 데 필요한 만큼만 연결합니다.
+    webPreferences: { nodeIntegration: true, contextIsolation: false },
+  });
+  const html =
+    "<body style=\"margin:0;background:#2f6f5e;color:#fff;display:flex;align-items:center;justify-content:center;" +
+    "cursor:pointer;font:700 18px sans-serif;user-select:none\" title=\"오샘 패널 열기\" " +
+    "onclick=\"require('electron').ipcRenderer.send('panel-show')\">◀</body>";
+  void tabWin.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+  tabWin.on("closed", () => {
+    tabWin = null;
+  });
+}
+
+/** 패널을 숨기거나 다시 보입니다. 포털에 붙어 있을 때만 동작합니다. */
+export function setPanelHidden(hide: boolean): void {
+  if (!panelDocked || !panelWin || panelWin.isDestroyed()) return;
+  panelHidden = hide;
+  if (hide) {
+    panelWin.hide();
+    showTab();
+  } else {
+    panelWin.show();
+    if (tabWin && !tabWin.isDestroyed()) tabWin.hide();
+  }
+  refitPortalWindows();
+  notifyPanel();
+}
+
+/* ── 로그인 화면의 기관기호 자동 입력 ───────────────────────────
+   기관기호(11자리)만 채웁니다. 아이디·비밀번호·인증서는 여전히 직접 하시고, 로그인 단추도 누르지 않습니다. */
+
+let orgCode = "";
+let orgAutofill = false;
+
+export function setPortalOptions(opts: { orgCode?: string; orgAutofill?: boolean }): void {
+  if (opts.orgCode !== undefined) orgCode = /^\d{11}$/.test(opts.orgCode.trim()) ? opts.orgCode.trim() : "";
+  if (opts.orgAutofill !== undefined) orgAutofill = !!opts.orgAutofill;
+}
+
+function fillOrgCode(wc: Electron.WebContents): void {
+  if (!orgAutofill || !orgCode || wc.isDestroyed()) return;
+  if (!/\/auth\/login\/loginForm\.web/.test(wc.getURL())) return;
+  const script =
+    "(async () => {" +
+    " const wait = (ms) => new Promise((r) => setTimeout(r, ms));" +
+    " for (let i = 0; i < 20; i++) {" +
+    "  const tab = [...document.querySelectorAll('button')].find((b) => b.innerText.replace(/\\s/g, '') === '장기요양관련기관로그인');" +
+    "  const inp = document.getElementById('userNo');" +
+    "  if (tab && inp) {" +
+    "   if (inp.offsetParent === null) tab.click();" +
+    "   await wait(300);" +
+    "   const el = document.getElementById('userNo');" +
+    "   if (el && el.offsetParent !== null) {" +
+    "    if (!el.value) {" +
+    "     el.focus(); el.value = " + JSON.stringify(orgCode) + ";" +
+    "     el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));" +
+    "    }" +
+    "    return 'ok';" +
+    "   }" +
+    "  }" +
+    "  await wait(300);" +
+    " }" +
+    " return 'no';" +
+    "})()";
+  wc.executeJavaScript(script, true).then(
+    (r) => dlLog("기관기호 자동 입력: " + r),
+    (e) => dlLog("기관기호 자동 입력 실패: " + String(e))
+  );
+}
+
+/** 응답 주소 → 헤더에서 되살린 한글 파일 이름 */
+const fixedNames = new Map<string, string>();
+
+/**
+ * Content-Disposition 의 filename= 이 UTF-8 바이트를 그대로 담고 있으면(헤더가 Latin-1 로 읽혀 깨짐) 되돌립니다.
+ * filename*=UTF-8''… 형식이 있으면 크롬이 이미 바르게 읽으므로 건드리지 않습니다.
+ */
+export function repairDispositionName(cd: string): string | null {
+  if (!cd || /filename\*\s*=/i.test(cd)) return null;
+  const m = /filename\s*=\s*"?([^";]+)"?/i.exec(cd);
+  if (!m) return null;
+  const raw = m[1].trim();
+  let candidate = raw;
+  if (/%[0-9a-f]{2}/i.test(raw)) {
+    try {
+      candidate = decodeURIComponent(raw);
+    } catch {
+      /* 그대로 둡니다 */
+    }
+  }
+  if (/[\u0080-ÿ]/.test(candidate)) {
+    const back = Buffer.from(candidate, "latin1").toString("utf8");
+    if (!back.includes("�") && /[가-힣]/.test(back)) candidate = back;
+  }
+  return candidate !== raw || /[가-힣]/.test(candidate) ? candidate : null;
+}
+
+/**
+ * 내려받기를 시작한 새 창이 내려받기 뒤에도 빈 창(about:blank·blob:·받은 주소 그대로)이면 닫습니다.
+ * 포털 창과 업무 창(장기요양정보시스템), 내용이 있는 창은 건드리지 않습니다.
+ */
+function closeLeftoverDownloadWindow(origin: BrowserWindow | null, itemUrl: string): void {
+  // 내려받은 창이 아니라 다른 창에 빈 창이 남는 경우도 있어, 주소가 비어 있고 제목도 없는 창은 함께 정리합니다.
+  for (const w of portalWindows()) {
+    if (w === portalWindow || w === origin || w.isDestroyed()) continue;
+    const u = w.webContents.getURL();
+    const t = w.webContents.getTitle().trim();
+    if ((!u || u === "about:blank") && (!t || t === "about:blank")) {
+      dlLog("내려받기 뒤 빈 주소의 창을 닫음");
+      try { w.destroy(); } catch { /* 이미 닫힘 */ }
+    }
+  }
+  const win = origin;
+  if (!win || win.isDestroyed() || win === portalWindow) return;
+  const wc = win.webContents;
+  const url = wc.getURL();
+  const title = wc.getTitle();
+  const blank = !url || url === "about:blank" || url.startsWith("blob:") || url.startsWith("data:") || url === itemUrl;
+  if (!blank || /장기요양정보시스템/.test(title)) {
+    dlLog("내려받기 뒤 창을 남겨 둠: url=" + url.slice(0, 80) + " title=" + title.slice(0, 40));
+    return;
+  }
+  dlLog("내려받기 뒤 빈 창을 닫음: url=" + (url || "(빈 주소)"));
+  try {
+    win.destroy();
+  } catch {
+    /* 이미 닫혔으면 그만입니다. */
+  }
+}
+
+/** 내려받기 기록 파일:%APPDATA%\osam-desktop\download-log.txt (개인정보가 될 수 있는 주소 뒤쪽 값은 적지 않습니다) */
+function dlLog(line: string): void {
+  try {
+    appendFileSync(path.join(app.getPath("userData"), "download-log.txt"), `[${new Date().toISOString()}] ${line}\n`, "utf8");
+  } catch {
+    /* 기록 실패는 무시 */
+  }
+}
+
+const PORTAL_TITLE = "공단 포털 — 업무수행일지 받기";
+let titleTimer: NodeJS.Timeout | null = null;
+
+/** 내려받기 결과를 포털 창 제목에 잠깐 보여 줍니다. 포털 화면에는 아무 표시가 없어 받았는지 알 수 없기 때문입니다. */
+function flashPortalTitle(text: string): void {
+  if (!portalWindow || portalWindow.isDestroyed()) return;
+  portalWindow.setTitle(text);
+  if (titleTimer) clearTimeout(titleTimer);
+  titleTimer = setTimeout(() => {
+    if (portalWindow && !portalWindow.isDestroyed()) portalWindow.setTitle(PORTAL_TITLE);
+  }, 15000);
 }
 
 export function openPortal(saveDir: string, onEvent: (e: DownloadEvent) => void): BrowserWindow {
   if (portalWindow && !portalWindow.isDestroyed()) {
+    // 로그인 창을 숨겨 둔 상태(업무 창만 보이는 중)라면 그 업무 창을 앞으로 가져옵니다.
+    if (!portalWindow.isVisible()) {
+      const work = portalWindows().find((w) => w !== portalWindow && w.isVisible());
+      if (work) {
+        if (work.isMinimized()) work.restore();
+        work.focus();
+        return portalWindow;
+      }
+      portalWindow.show();
+    }
     portalWindow.focus();
     return portalWindow;
   }
@@ -112,18 +394,98 @@ export function openPortal(saveDir: string, onEvent: (e: DownloadEvent) => void)
   // 내려받기가 시작되면 저장 위치를 프로그램이 정합니다.
   // 창이 뜰 때마다 붙지 않도록 한 번만 겁니다.
   ses.removeAllListeners("will-download");
-  ses.on("will-download", (_event, item) => {
+
+  // 파일처럼 보이는 응답(첨부·엑셀·pdf·zip 등)을 기록해 둡니다. 내려받기가 안 될 때 서버가 파일을 줬는데
+  // 앱이 받지 못한 것인지(will-download 없음), 서버가 아예 주지 않은 것인지 가리기 위함입니다.
+  ses.webRequest.onHeadersReceived({ urls: ["<all_urls>"] }, (details, callback) => {
+    try {
+      const h = details.responseHeaders ?? {};
+      const get = (k: string) => {
+        const key = Object.keys(h).find((x) => x.toLowerCase() === k);
+        return key ? String(h[key]) : "";
+      };
+      const cd = get("content-disposition");
+      const ct = get("content-type");
+      const fixed = repairDispositionName(cd);
+      if (fixed) fixedNames.set(details.url, fixed);
+      if (/attachment|filename/i.test(cd) || /excel|spreadsheet|octet-stream|pdf|zip|csv/i.test(ct)) {
+        const u = new URL(details.url);
+        dlLog("응답 " + details.statusCode + " " + details.method + " " + u.origin + u.pathname + " | " + ct + " | " + cd);
+      }
+    } catch {
+      /* 기록 실패는 무시 */
+    }
+    callback({});
+  });
+
+  ses.on("will-download", (_event, item, originWc) => {
     markDownloadInRecording(item.getURL());
-    const name = safeName(item.getFilename());
-    const target = uniquePath(saveDir, name);
+    const originWin = originWc ? BrowserWindow.fromWebContents(originWc) : null;
+    dlLog(
+      "내려받기를 시작한 창: " +
+        (originWin && originWin !== portalWindow ? "새 창" : "포털 창") +
+        " url=" + (originWc ? originWc.getURL().slice(0, 80) : "?") +
+        " title=" + (originWc ? originWc.getTitle().slice(0, 40) : "?")
+    );
+    try {
+      const u = new URL(item.getURL());
+      dlLog("내려받기 시작 " + u.origin + u.pathname + " | " + item.getFilename() + " | " + item.getMimeType());
+    } catch {
+      dlLog("내려받기 시작 " + item.getFilename());
+    }
+    // 포털이 첨부 파일 이름을 UTF-8 바이트 그대로 헤더에 실어 보내면 크롬이 한글을 깨뜨린 이름("ì¥ê¸°…")으로 받습니다.
+    // 헤더에서 되살린 이름이 있으면 그것을 씁니다.
+    let name = safeName(item.getURLChain().map((u) => fixedNames.get(u)).find(Boolean) ?? item.getFilename());
+    // 서버가 이름에 확장자를 안 주는 경우(엑셀 내보내기 등)는 형식으로 덧붙입니다.
+    if (!path.extname(name)) {
+      const mime = (item.getMimeType() || "").toLowerCase();
+      if (/spreadsheetml/.test(mime)) name += ".xlsx";
+      else if (/ms-excel/.test(mime)) name += ".xls";
+      else if (/pdf/.test(mime)) name += ".pdf";
+    }
+    // 받은 파일은 이름으로 갈래를 나눠 작업 폴더 아래 하위 폴더에 모읍니다(정리하지 않아도 되게).
+    // (일정계획·RFID 전송내용·업무수행일지/급여제공 PDF(report…)·급여제공계획서 목록·직원 명단) — 새 갈래는 여기에 한 줄 추가
+    const sub = /^일정계획/.test(name)
+      ? "일정계획"
+      : /^RFID/i.test(name)
+        ? "RFID전송내용"
+        : /^report(\s*\(\d+\))?\.pdf$/i.test(name)
+          ? "업무수행일지"
+          : /^장기요양\s*급여제공계획서\s*내역/.test(name)
+            ? path.join("급여제공계획서", "목록")
+            : /^직원[_ ]?다운로드|^직원\s*현황/.test(name)
+              ? "직원명단"
+              : "";
+    const dir = sub ? path.join(saveDir, sub) : saveDir;
+    if (sub) mkdirSync(dir, { recursive: true });
+    const target = uniquePath(dir, name);
     item.setSavePath(target);
+    flashPortalTitle("내려받는 중… " + name);
 
     item.once("done", (_e, state) => {
+      dlLog("내려받기 끝 " + state + " → " + target + " (" + item.getReceivedBytes() + "바이트)");
+      // 엑셀 내려받기는 빈 새 창을 열고 거기서 파일을 받는 방식입니다. 받고 나면 빈 창만 남으므로 닫습니다.
+      const itemUrl = item.getURL();
+      setTimeout(() => closeLeftoverDownloadWindow(originWin, itemUrl), 700);
       if (state === "completed") {
         onEvent({ kind: "saved", file: target, bytes: item.getReceivedBytes() });
+        flashPortalTitle("내려받음 ✔ " + path.basename(target) + "  →  " + saveDir);
+        // 자동 받기가 기다리는 파일(또는 방금까지 자동 받기가 돌던 때)은 건드리지 않고, 사람이 직접 받은 PDF 만 이름을 정리합니다.
+        const automated = !!pendingDownload || Date.now() - lastWaitAt < 90000;
+        if (!automated && postDownload) {
+          postDownload(target)
+            .then((r) => {
+              if (r) {
+                onEvent({ kind: "sorted", file: r.file, message: r.message });
+                flashPortalTitle("정리함 ✔ " + path.basename(r.file));
+              }
+            })
+            .catch((e) => dlLog("받은 파일 정리 실패: " + String(e)));
+        }
         notifyDownload(target);
       } else {
         onEvent({ kind: "failed", file: name, reason: state });
+        flashPortalTitle("내려받지 못함 ✘ " + name + " (" + state + ")");
         notifyDownload(null);
       }
     });
@@ -132,7 +494,7 @@ export function openPortal(saveDir: string, onEvent: (e: DownloadEvent) => void)
   portalWindow = new BrowserWindow({
     width: 1280,
     height: 900,
-    title: "공단 포털 — 업무수행일지 받기",
+    title: PORTAL_TITLE,
     webPreferences: {
       partition: PARTITION,
       // 포털 화면에는 우리 프로그램 기능을 일절 열어 주지 않습니다.
@@ -144,8 +506,20 @@ export function openPortal(saveDir: string, onEvent: (e: DownloadEvent) => void)
 
   attachWindowBehavior(portalWindow.webContents);
 
+  // 켜질 때 화면 가득(최대화). 앱 패널이 있으면 패널을 오른쪽에 붙이고 나머지를 채웁니다.
+  bigWindows.add(portalWindow);
+  dockPanel();
+  fitPortalWindow(portalWindow);
+
+  // 로그인 화면이 뜨면 기관기호를 채웁니다(설정이 켜져 있을 때만).
+  portalWindow.webContents.on("did-finish-load", () => fillOrgCode(portalWindow!.webContents));
+  portalWindow.webContents.on("did-navigate-in-page", () => fillOrgCode(portalWindow!.webContents));
+
+  const thisWindow = portalWindow;
   portalWindow.on("closed", () => {
+    bigWindows.delete(thisWindow);
     portalWindow = null;
+    setTimeout(undockIfNoPortal, 300);
   });
 
   void portalWindow.loadURL(PORTAL_URL);
@@ -155,6 +529,18 @@ export function openPortal(saveDir: string, onEvent: (e: DownloadEvent) => void)
 /** 포털 창이 열려 있는지 */
 export function isPortalOpen(): boolean {
   return !!portalWindow && !portalWindow.isDestroyed();
+}
+
+/** 포털 메인 창을 제외한 자식 창(팝업)을 모두 닫습니다. */
+export function closePortalChildren(): number {
+  let closed = 0;
+  const ses = session.fromPartition(PARTITION);
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed() || win === portalWindow) continue;
+    if (win.webContents.session !== ses) continue;
+    try { win.destroy(); closed++; } catch {}
+  }
+  return closed;
 }
 
 /** 포털 창과 그 창이 띄운 창들을 모두 닫습니다. */
@@ -446,7 +832,17 @@ export function requestStop(): void {
 /** 내려받기가 끝날 때까지 기다리기 위한 약속. */
 let pendingDownload: { resolve: (file: string | null) => void; timer: NodeJS.Timeout } | null = null;
 
-function waitForDownload(ms: number): Promise<string | null> {
+/** 자동 받기가 마지막으로 파일을 기다린 때(그 뒤 잠시는 사람이 받은 파일을 정리하지 않습니다). */
+let lastWaitAt = 0;
+
+/** 사람이 받은 파일을 받은 뒤 처리하는 곳(이름 바꾸기·보관). 처리한 결과를 돌려주면 화면에 알립니다. */
+let postDownload: ((file: string) => Promise<{ file: string; message: string } | null>) | null = null;
+export function setDownloadPostProcess(fn: (file: string) => Promise<{ file: string; message: string } | null>): void {
+  postDownload = fn;
+}
+
+export function waitForDownload(ms: number): Promise<string | null> {
+  lastWaitAt = Date.now();
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       pendingDownload = null;
@@ -465,10 +861,10 @@ function notifyDownload(file: string | null): void {
   resolve(file);
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** 같은 로그인 세션에 속한 창들. */
-function portalWindows(): BrowserWindow[] {
+export function portalWindows(): BrowserWindow[] {
   const ses = session.fromPartition(PARTITION);
   return BrowserWindow.getAllWindows().filter(
     (w) => !w.isDestroyed() && w.webContents.session === ses
@@ -485,7 +881,7 @@ function portalWindows(): BrowserWindow[] {
  *
  * 그래서 시작할 때 있던 창을 기억해 두고, 그 뒤에 생긴 것만 닫습니다.
  */
-function closeWindowsOpenedAfter(baseline: Set<number>): number {
+export function closeWindowsOpenedAfter(baseline: Set<number>): number {
   let closed = 0;
   for (const win of portalWindows()) {
     if (baseline.has(win.id)) continue;
@@ -576,12 +972,56 @@ async function run(script: string): Promise<StepResult> {
 }
 
 /**
+ * 걸음을 실행하되, 성공한 결과가 어느 창에서 나왔는지도 함께 돌려줍니다.
+ * 화면 좌표를 얻어 그 창에 실제 마우스 클릭을 보낼 때 씁니다.
+ */
+export async function runStepInWindow(script: string): Promise<{ res: StepResult; win: BrowserWindow } | null> {
+  let lastReal: { res: StepResult; win: BrowserWindow } | null = null;
+  for (const win of portalWindows()) {
+    if (win.isDestroyed()) continue;
+    const frames = [win.webContents.mainFrame, ...win.webContents.mainFrame.framesInSubtree];
+    for (const frame of frames) {
+      if (!frame.url || frame.url === "about:blank") continue;
+      try {
+        const json = (await Promise.race([
+          frame.executeJavaScript(script, true),
+          new Promise((_r, reject) => setTimeout(() => reject(new Error("응답이 없어 넘어감")), 4000)),
+        ])) as string;
+        const parsed = JSON.parse(json) as StepResult;
+        if (parsed.ok) return { res: parsed, win };
+        if (!parsed.noNexacro) lastReal = { res: parsed, win };
+      } catch {
+        /* 화면이 없는 틀은 넘어갑니다 */
+      }
+    }
+  }
+  return lastReal;
+}
+
+/**
+ * 창 안의 좌표(x, y)에 실제 마우스 왼쪽 클릭을 보냅니다.
+ *
+ * 포털 화면(Nexacro)은 자료 위치만 바꾸거나 처리기를 직접 부르는 것으로는 오른쪽 화면을
+ * 갱신하지 않는 경우가 있어서, 사람이 누르는 것과 같은 입력을 보냅니다.
+ */
+export async function nativeClick(win: BrowserWindow, x: number, y: number): Promise<void> {
+  const wc = win.webContents;
+  const at = { x: Math.round(x), y: Math.round(y) };
+  wc.focus();
+  wc.sendInputEvent({ type: "mouseMove", ...at });
+  await wait(60);
+  wc.sendInputEvent({ type: "mouseDown", ...at, button: "left", clickCount: 1 });
+  await wait(70);
+  wc.sendInputEvent({ type: "mouseUp", ...at, button: "left", clickCount: 1 });
+}
+
+/**
  * REXPERT PRINT 같은 인쇄 미리보기 창을 닫습니다.
  *
  * JavaScript를 프레임에 주입하면 응답 없는 프레임에서 멎습니다.
  * 대신 Electron 메인 프로세스에서 창 제목을 보고 닫습니다.
  */
-function closePreviewWindows(): string[] {
+export function closePreviewWindows(): string[] {
   const closed: string[] = [];
   for (const win of portalWindows()) {
     if (win === portalWindow) continue;
@@ -663,6 +1103,8 @@ export async function runAutomation(
   latestOnly = false,
   dateFrom?: string,
   dateTo?: string,
+  /** 일지가 없는 달 수집용: 인정번호 → 받을 달("YYYY-MM") 목록. 주면 이 어르신의 이 달 일지만 받습니다. */
+  only?: Record<string, string[]>,
 ): Promise<AutoResult> {
   stopRequested = false;
   const result: AutoResult = { saved: 0, skipped: 0, failed: 0, stopped: false };
@@ -712,6 +1154,9 @@ export async function runAutomation(
       continue;
     }
     consecutiveFailures = 0;
+    // 수집 대상이 정해져 있으면 그 어르신만 봅니다(나머지는 조용히 넘어갑니다).
+    const wantedMonths = only ? only[String(pick.ltcNo ?? "")] : undefined;
+    if (only && !wantedMonths) continue;
     await wait(700);
 
     const logs = await run(STEP_LIST_LOGS);
@@ -723,6 +1168,11 @@ export async function runAutomation(
     }
 
     const filtered = rows.filter((row) => {
+      if (wantedMonths) {
+        // 방문일과 작성일 중 하나라도 그 달이면 받습니다(적는 날과 방문한 날이 달을 넘기는 경우가 있습니다).
+        const ym = (v: string) => { const d = String(v ?? "").replace(/[^0-9]/g, ""); return d.length >= 6 ? d.slice(0, 4) + "-" + d.slice(4, 6) : ""; };
+        return wantedMonths.includes(ym(row.visDt)) || wantedMonths.includes(ym(row.wrtDt));
+      }
       if (!dateFrom && !dateTo) return true;
       const d = (row.wrtDt ?? "").replace(/[^0-9]/g, "").slice(0, 8);
       if (d.length < 8) return true;

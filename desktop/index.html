@@ -30,17 +30,151 @@
   .problems h3{font-size:13px;color:var(--warn);margin-bottom:6px}
   .problems div{font-size:12px;color:var(--warn);margin-bottom:3px}
   .hint{font-size:12.5px;color:var(--ink-soft);margin-top:10px}
+
+  /* ── 욕구사정 도우미 오버레이(도구 창 위에 덮어 띄움) ── */
+  #asOverlay { position:fixed; inset:0; z-index:3000; background:rgba(20,30,26,.55); display:none; --ink:#26322d; --soft:#66746e; --line:#d8dfdb; --pine:#2f6f5e; --asbg:#f6f8f7; --warn:#b8741a; --red:#b3261e; }
+  #asOverlay.open { display:block; }
+  #asOverlay .as-shell { position:absolute; inset:16px 24px; background:var(--asbg); border-radius:12px; box-shadow:0 12px 48px rgba(0,0,0,.4); display:flex; flex-direction:column; overflow:hidden; color:var(--ink); font:14px/1.5 "Malgun Gothic",sans-serif; }
+  #asOverlay .as-head { display:flex; align-items:center; gap:12px; padding:10px 18px; background:#fff; border-bottom:1px solid var(--line); }
+  #asOverlay .as-head h1 { font-size:16px; margin:0; }
+  #asOverlay .as-head select { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; }
+  #asOverlay .msg { padding:6px 18px; min-height:30px; color:var(--soft); background:var(--asbg); }
+  #asOverlay .msg.err { color:var(--red); } #asOverlay .msg.ok { color:var(--pine); }
+  #asOverlay #asApp { flex:1; overflow:auto; padding:0 20px 80px; }
+  #asOverlay .asbar { display:flex; align-items:center; gap:10px; margin:14px 0; flex-wrap:wrap; }
+  #asOverlay .asbar h2 { margin:0; font-size:17px; }
+  #asOverlay h3 { font-size:15px; color:var(--pine); margin:22px 0 8px; }
+  #asOverlay h4 { margin:0 0 6px; font-size:14px; }
+  #asOverlay button { font:inherit; padding:6px 12px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; color:var(--ink); }
+  #asOverlay button:hover { border-color:var(--pine); } #asOverlay button:disabled { opacity:.5; cursor:default; }
+  #asOverlay button.primary { background:var(--pine); color:#fff; border-color:var(--pine); }
+  #asOverlay button.small { padding:3px 9px; font-size:12px; }
+  #asOverlay input[type=search], #asOverlay input[type=text], #asOverlay input[type=number], #asOverlay input[type=date], #asOverlay textarea { font:inherit; padding:6px 9px; border:1px solid var(--line); border-radius:6px; width:100%; background:#fff; color:var(--ink); }
+  #asOverlay input[type=search] { max-width:260px; }
+  #asOverlay textarea { min-height:84px; resize:vertical; } #asOverlay textarea.big { min-height:170px; }
+  #asOverlay textarea.op-area { min-height:190px; font-size:15px; line-height:1.7; border:2px solid #b9d3c8; background:#fcfffd; }
+  #asOverlay textarea.op-area:focus { outline:none; border-color:var(--pine); }
+  #asOverlay table { border-collapse:collapse; width:100%; background:#fff; }
+  #asOverlay th, #asOverlay td { border:1px solid var(--line); padding:6px 9px; text-align:left; }
+  #asOverlay th { background:#eef3f0; }
+  #asOverlay tr.click { cursor:pointer; } #asOverlay tr.click:hover td { background:#f2f8f5; }
+  #asOverlay .muted { color:var(--soft); font-size:12.5px; }
+  #asOverlay .chip { display:inline-block; padding:1px 8px; border-radius:10px; background:#e2efe9; color:var(--pine); font-size:12px; }
+  #asOverlay .chip.amber { background:#fbefd9; color:var(--warn); } #asOverlay .chip.red { background:#f8d7d3; color:var(--red); }
+  #asOverlay .card, #asOverlay .box { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:0 0 14px; }
+  #asOverlay .box.note { background:#f4f1e6; }
+  #asOverlay .card h3 { margin:0; font-size:17px; }
+  #asOverlay .sechead { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  #asOverlay .card.sec { border-left:4px solid var(--pine); scroll-margin-top:8px; }
+  #asOverlay .field { margin:0 0 14px; }
+  #asOverlay .lbl { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  #asOverlay .lbl label, #asOverlay .lbl h4 { font-weight:700; margin:0; flex:1; }
+  #asOverlay .field.opinion .lbl label { font-size:15px; color:var(--pine); }
+  #asOverlay .group { margin:16px 0 6px; padding-top:8px; border-top:1px dashed var(--line); font-weight:700; color:var(--pine); }
+  #asOverlay .pills { display:flex; flex-wrap:wrap; gap:6px; }
+  #asOverlay .pill { padding:4px 11px; border-radius:16px; }
+  #asOverlay .pill.on { background:var(--pine); color:#fff; border-color:var(--pine); }
+  #asOverlay .assist { margin-top:8px; display:flex; gap:8px; }
+  #asOverlay .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+  #asOverlay ul.issues, #asOverlay ul.wl { margin:6px 0 0; padding-left:18px; }
+  #asOverlay li.blocking { color:var(--red); } #asOverlay li.warning { color:var(--warn); } #asOverlay li.hot { color:#d32f2f; font-weight:600; } #asOverlay ul.wl li { margin:5px 0; }
+  #asOverlay details.qs { margin-top:6px; border-top:1px solid var(--line); padding-top:8px; }
+  #asOverlay details.qs > summary { cursor:pointer; color:var(--soft); font-size:13px; padding:4px 0; }
+  #asOverlay .navbar { position:sticky; top:0; z-index:4; background:var(--asbg); padding:10px 0 8px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  #asOverlay .navrow { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  #asOverlay .navchips { display:flex; flex-wrap:wrap; gap:6px; }
+  #asOverlay .navchip { padding:3px 10px; border-radius:14px; font-size:12.5px; }
+  #asOverlay .navchip .mk { color:var(--red); } #asOverlay .navchip.done .mk { color:var(--pine); } #asOverlay .navchip.done { border-color:#b9d3c8; background:#f1f8f4; }
+  #asOverlay .copy-ico { display:inline-flex; align-items:center; justify-content:center; width:28px; height:26px; padding:0; border-radius:6px; color:var(--soft); background:#fff; }
+  #asOverlay .copy-ico:hover { color:var(--pine); border-color:var(--pine); background:#f1f8f4; }
+  #asOverlay .copy-ico.done { color:#fff; background:var(--pine); border-color:var(--pine); }
+  #asOverlay .copy-ico.wide { width:auto; padding:0 10px; gap:5px; font-size:12.5px; font-weight:700; color:var(--pine); border-color:#b9d3c8; background:#f1f8f4; }
+  #asOverlay .copy-ico.wide:hover { background:var(--pine); color:#fff; }
+  #asOverlay .copy-ico.wide span { line-height:1; }
+  #asOverlay .rewrite { margin-top:10px; padding:10px 14px; border:1px dashed var(--pine); border-radius:8px; background:#f7fbf9; }
+  #asOverlay .rewrite .rw-text { white-space:pre-wrap; line-height:1.75; font-size:15px; margin:6px 0 10px; }
+  /* 사회복지사 업무(어르신 한 분 화면 · 일지 · 모니터링 · 급여계획) */
+  #asOverlay .hubgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  #asOverlay .card.hub { margin:0; }
+  #asOverlay .card.hub h3 { margin:0 0 6px; }
+  #asOverlay table.mini { font-size:13px; } #asOverlay table.mini td, #asOverlay table.mini th { padding:4px 7px; }
+  #asOverlay table.matrix { font-size:12.5px; } #asOverlay table.matrix td, #asOverlay table.matrix th { padding:3px 6px; text-align:center; white-space:nowrap; }
+  #asOverlay table.matrix td:first-child, #asOverlay table.matrix th:first-child { text-align:left; }
+  #asOverlay td.mk.bad { background:#f8d7d3; color:var(--red); font-weight:700; }
+  #asOverlay td.mk.good { background:#e2efe9; color:var(--pine); font-weight:700; }
+  #asOverlay td.mk.keep { background:#f1f8f4; }
+  #asOverlay td.mk.none { color:#aab5b0; }
+  #asOverlay tr.grp td { background:#eef3f0; font-weight:700; color:var(--pine); text-align:left; }
+  #asOverlay .scrollx { overflow-x:auto; }
+  #asOverlay .card input[type=date] { width:auto; }
+  #asOverlay input.sm { padding:3px 6px; min-width:60px; width:100%; }
+  #asOverlay input[type=number].sm { max-width:90px; }
+  #asOverlay select { font:inherit; padding:4px 7px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  #asOverlay code { background:#eef3f0; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  @media (max-width:900px) { #asOverlay .hubgrid { grid-template-columns:minmax(0,1fr); } }
+
+  /* ── 메뉴 목록 + 선택한 기능만 보이는 화면 ── */
+  #shell { display:grid; grid-template-columns:272px minmax(0,1fr); gap:18px; align-items:start; }
+  #menu { position:sticky; top:12px; background:var(--white); border:1px solid var(--line); border-radius:14px; padding:8px 8px 12px; max-height:calc(100vh - 90px); overflow:auto; }
+  #menu .grp { font-size:11.5px; color:var(--ink-soft); font-weight:700; margin:14px 10px 4px; letter-spacing:.03em; }
+  #menu .grp:first-child { margin-top:6px; }
+  #menu button.item { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; border:0; border-radius:10px; padding:9px 12px; font-size:13.5px; font-weight:600; background:transparent; color:var(--ink); }
+  #menu button.item:hover { background:var(--paper-deep); }
+  #menu button.item.on { background:var(--pine-deep); color:var(--white); }
+  #menu button.item .bdg { font-size:11.5px; font-weight:700; color:var(--ochre); }
+  #menu button.item.on .bdg { color:#f2d9a6; }
+  #pane .panel { display:none; }
+  #pane .panel.on { display:block; }
+  #pane .panel > .card:last-child { margin-bottom:0; }
+  #back { display:none; margin-bottom:12px; }
+  /* 좁은 창(포털 옆에 붙인 상태 등): 목록 → 기능 순서로 한 화면씩 */
+  @media (max-width:760px) {
+    #shell { grid-template-columns:minmax(0,1fr); }
+    #shell.detail #menu { display:none; }
+    #shell:not(.detail) #pane { display:none; }
+    #back { display:inline-block; }
+    #menu { position:static; max-height:none; }
+  }
+
+  #asOverlay th.nw, #asOverlay td.nw { white-space:nowrap; }
+  #asOverlay .chip { white-space:nowrap; }
+  #asOverlay th { position:sticky; top:0; z-index:1; }
+  @media (max-width:760px) {
+    #asOverlay .as-shell { inset:6px; border-radius:8px; }
+    #asOverlay #asApp { padding:0 10px 70px; }
+    #asOverlay .as-head { flex-wrap:wrap; gap:8px; padding:8px 10px; }
+    #asOverlay .as-head h1 { font-size:14px; }
+    #asOverlay th, #asOverlay td { padding:5px 6px; font-size:12.5px; }
+    #asOverlay .c-ltc, #asOverlay .c-last, #asOverlay .c-todo { display:none; }
+    #asOverlay input[type=search] { max-width:none; flex:1 1 100%; }
+    #asOverlay .asbar { gap:6px; margin:10px 0; }
+    #asOverlay .asbar h2 { font-size:15px; }
+    #asOverlay .card, #asOverlay .box { padding:10px 11px; }
+    #asOverlay .actions { flex-wrap:wrap; }
+  }
 </style>
 </head>
 <body>
   <h1>오샘 서류 정리 도구</h1>
   <p class="sub">내 컴퓨터의 수급자 서류를 읽어 시스템에 올립니다. 같은 파일은 다시 올리지 않으니 여러 번 실행해도 안전합니다.</p>
 
+  <button id="panelHide" style="display:none;position:fixed;top:8px;right:12px;z-index:50">숨기기 ▶</button>
+
   <div class="card">
     <h2 style="font-size:14px;margin:0 0 10px">공단 포털에서 업무수행일지 받기</h2>
     <div class="row">
-      <button id="dlPick">저장 폴더 선택</button>
+      <button id="dlPick">작업 폴더 바꾸기</button>
+      <button id="workOpen">폴더 열기</button>
       <button id="portal" class="primary" disabled>포털 열기</button>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        기관기호
+        <input id="orgCode" maxlength="13" size="13" placeholder="숫자 11자리" style="font-family:inherit;font-size:12.5px;padding:6px 8px" />
+        <button id="orgSave">저장</button>
+        <input type="checkbox" id="orgAuto" /> 로그인 화면에 자동 입력
+      </label>
+      <label id="autoStartRow" style="font-size:12.5px;color:var(--ink-soft);display:none;align-items:center;gap:6px">
+        <input type="checkbox" id="autoStart" /> 컴퓨터를 켤 때 자동 실행
+      </label>
       <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
         열람 사유
         <select id="reason" style="font-family:inherit;font-size:12.5px;padding:6px 8px">
@@ -65,14 +199,296 @@
       <button id="recToggle">동작 기록 시작</button>
       <button id="portalClear">로그인 흔적 지우기</button>
     </div>
-    <div class="path" id="dlPath">저장 폴더가 선택되지 않았습니다.</div>
+    <div class="path" id="dlPath">작업 폴더를 준비하는 중…</div>
+    <div class="hint" id="orgMsg"></div>
     <div class="hint">
       로그인은 직접 하십시오. 아이디·비밀번호·인증서는 이 프로그램이 저장하지도,
       대신 입력하지도 않습니다. 포털에서 일지를 내려받으시면 위 폴더에 자동으로 저장됩니다.
       구글 드라이브 동기화 폴더를 고르시면 받는 즉시 드라이브에도 올라갑니다.
+      프로그램을 켜면 지난번 저장 폴더로 포털이 함께 열리고, 받은 결과는 포털 창 제목줄에 잠깐 표시됩니다.
     </div>
     <div class="hint" id="dlLog"></div>
     <div class="problems" id="autoLog" style="display:none;max-height:260px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">욕구사정 도우미 (사회복지사 업무)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      웹 브라우저나 별도 창 없이 <b>이 도구 창 위에 덮어 띄우는 화면</b>에서 욕구사정·<b>급여제공계획·모니터링(결과평가)·업무수행일지 문구 보조</b>를 한 어르신 화면에서 이어서 합니다(닫아도 작성 중인 내용은 그대로 남습니다). 어르신 목록, 영역별 문항, <b>지난 욕구사정·업무수행일지 참조</b>(특이점 빨간색),
+      총평 초안(AI), 저장, docx·hwp·pdf 내보내기가 모두 됩니다. 공식 등록은 포털에서 하고, 여기서는 근거·초안·점검·복사·서명용 문서까지만 합니다. 사회복지사·관리자 계정으로 <b>처음 한 번만 로그인</b>하시면 다음부터는 바로 열립니다.
+      내보낸 파일은 <b>작업 폴더\욕구사정\</b> 에 저장됩니다. 서버와 같은 데이터를 쓰므로 인터넷 연결이 필요합니다.
+    </div>
+    <div class="row">
+      <button id="assessOpen" class="primary">욕구사정 도우미 열기</button>
+      <button id="assessFolder">내보낸 파일 폴더 열기</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">센터 기록 도우미</h2>
+    <div class="hint" style="margin:0 0 10px">
+      <b>직원 상담(분기별) · 직원회의 · 직원교육·연간교육계획 · 노사협의회 · 운영위원회 · 사례회의 · 수급자 상담</b> 기록을 쓰고 한글(.hml) 서식으로 내보냅니다.
+      기록은 서버에 저장되어 직원들이 함께 보며, 인터넷이 끊겨도 이 PC 복사본으로 쓰다가 연결되면 자동으로 올라갑니다.
+    </div>
+    <div class="row"><button id="centerOpen" class="primary">센터 기록 도우미 열기</button><span id="centerMsg" class="hint"></span></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">급여계획 작성</h2>
+    <div class="hint" style="margin:0 0 10px">
+      어르신을 고르면 <b>직전 급여제공계획서·이용계획서(공단 권고)·모니터링 결과·욕구사정</b>을 근거로 시간표와 종합의견(1~4번) 초안을 만듭니다. 계획서 시간표를 고치면 바뀐 내용이 4번 「모니터링 결과 반영」 문장에 들어갑니다.
+      자동 점검과 서명용 워드까지 하고, 공식 등록은 포털에서 합니다.
+    </div>
+    <div class="row"><button id="swPlanOpen" class="primary">급여계획 작성 — 어르신 고르기</button></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">모니터링 작성</h2>
+    <div class="hint" style="margin:0 0 10px">
+      반기별(1회 이상) <b>급여제공 결과평가</b>와 욕구 변화 시 수시 모니터링을 씁니다. 평가 기간의 업무수행일지(체크 표시·판단근거)를 표로 모아 보여 주고, 8개 항목 초안(AI)·평가기준 점검·계획서 재작성/유지 결정·서명용 워드를 지원합니다.
+      포털 입력은 직접 하시고, 입력한 날짜를 여기에 표시해 둘 수 있습니다.
+    </div>
+    <div class="row"><button id="swMonOpen" class="primary">모니터링 작성 — 어르신 고르기</button></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">업무수행일지 보조</h2>
+    <div class="hint" style="margin:0 0 10px">
+      일지는 현장 선생님이 작성합니다. 여기서는 <b>전월 같은 칸의 내용을 참고</b>로 보면서 문구를 다시 쓰는 것만 돕습니다(같은 문장 반복·근거 없는 내용 방지). 최근 일지의 체크 표시(유지·악화·호전)도 함께 봅니다.
+    </div>
+    <div class="row"><button id="swLogOpen" class="primary">업무수행일지 보조 — 어르신 고르기</button></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">모니터링 받기 (포털)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      포털에서 어르신마다 <b>가장 최근 급여제공계획서 모니터링</b>(목표별 달성·원인·향후계획, 종합의견, 계획 계속/변경/종료)을 화면 자료로 읽어
+      앱의 모니터링 기록에 보관합니다. 읽기만 하고 포털에 저장·등록하지 않으며, 이미 읽은 것은 건너뜁니다. 읽은 원본은 <b>작업 폴더\모니터링\받은것\</b> 에 .json 으로 남습니다.<br>
+      <b>순서</b>: ① 아래 「공단 포털에서 업무수행일지 받기」 화면에서 포털 창을 열어 로그인 ② 포털에서 <b>서비스모니터링(모니터링 내역)</b> 화면을 열고 「조회」 ③ 여기서 먼저 「한 명만 읽어 시험」 → 어르신 화면의 모니터링 카드에 들어왔는지 확인한 뒤 「전체 읽기」.
+    </div>
+    <div class="row">
+      <button id="monDlOne">한 명만 읽어 시험</button>
+      <button id="monDlAll" class="primary">전체 읽기</button>
+      <button id="monDlAllPlans" title="어르신의 이전 계획서(최신이 아닌 줄)에 등록된 모니터링까지 읽습니다. 누락 대조에 필요합니다.">이전 계획서까지 전체 읽기</button>
+      <button id="monDlStop">중지</button>
+    </div>
+    <div class="hint" id="monDlStatus"></div>
+    <div class="problems" id="monDlLog" style="display:none;max-height:240px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">최신 욕구사정 올리기</h2>
+    <div class="hint" style="margin:0 0 10px">
+      사회복지사가 새로 작성한 <b>욕구사정 파일(hwp·pdf)</b>만 골라 올리는 곳입니다. 욕구사정 서식으로 읽히는 파일만 올리고, 그 밖의 파일은 올리지 않고 알려 드립니다.
+      올릴 때 서류에 적힌 <b>작성일</b>과 <b>서술 문장</b>(신체상태·총평 등)도 함께 저장하므로, 웹의 총평 초안이 이 최신 내용을 바로 참고합니다.
+      같은 파일을 다시 올려도 중복으로 쌓이지 않습니다. 수급자 표에 같은 <b>인정번호</b>가 있어야 어르신에게 자동 연결됩니다(없으면 「미연결」로 알려 드립니다).
+    </div>
+    <div class="row">
+      <button id="nsPick">욕구사정 파일 고르기</button>
+      <button id="nsGo" class="primary" disabled>올리기</button>
+      <span class="path" id="nsInfo" style="margin:0">(고른 파일 없음)</span>
+    </div>
+    <div class="hint" id="nsStatus"></div>
+    <div class="problems" id="nsLog" style="display:none;max-height:260px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">전월 업무수행일지 확인</h2>
+    <div class="hint" style="margin:0 0 10px">
+      매달 지난달 일지를 확인하는 곳입니다. 대상 어르신(급여제공계획서 기준)마다 일지가 올라와 있는지(<b>누락</b>), 6항 상담·7항 향후계획 내용, <b>특이점</b>(빨간색)을 엑셀로 만듭니다.
+      먼저 포털에서 그 달 일지를 받아 올린 뒤(위 「포털에서 일지 받기」·「올리기」) 확인하십시오. 매달 처음 켤 때 알림이 한 번 뜹니다.
+    </div>
+    <div class="row">
+      <label style="font-size:12.5px;color:var(--ink-soft)">확인할 달 <input type="month" id="wlMonth" /></label>
+      <button id="wlRun" class="primary">확인하기</button>
+      <button id="wlOpen" disabled>결과 엑셀 위치 열기</button>
+    </div>
+    <div class="hint" id="wlStatus"></div>
+    <div class="hint" style="margin:10px 0 6px">
+      <b>일지가 없는 달 수집하기</b>: 고른 기간 중 어르신의 업무수행일지가 올라와 있지 않은 달만 포털에서 받아 올립니다(이미 있는 달은 받지 않습니다).
+      포털의 <b>업무수행일지 화면을 열어 둔</b> 상태에서 쓰십시오. 열람 사유는 위 「열람 사유」 선택대로 공단에 기록됩니다. 받은 뒤에도 없는 어르신은 포털에도 일지가 없는 달입니다.
+    </div>
+    <div class="row">
+      <label style="font-size:12.5px;color:var(--ink-soft)">기간 <input type="month" id="wlColFrom" /> ~ <input type="month" id="wlColTo" /></label>
+      <button id="wlColPreview">없는 달 확인</button>
+      <button id="wlColRun" class="primary">없는 달 수집하기</button>
+    </div>
+    <div class="hint" id="wlColStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">수급자 기준표 <span id="refCount" style="font-weight:400;color:var(--ink-soft);font-size:12.5px"></span></h2>
+    <div class="hint" style="margin:0 0 10px">
+      RFID 점검과 방문요양 기록지 만들기가 <b>같은 표 하나</b>를 씁니다(시간배분 엑셀을 따로 챙기지 않아도 됩니다).
+      엑셀을 가져오면 자동으로 채워지고, 표에서 직접 고칠 수도 있습니다. 받아 둔 일정계획으로 방문시간·계약 요일·계약시간·가족 여부도 채웁니다.
+    </div>
+    <div class="row"><button id="refOpen" class="primary">수급자 기준표 열기</button></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">서류 흐름 검증 (욕구사정 ↔ 위험도평가 ↔ 급여제공계획)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      평가는 서류를 따로 보지 않고 <b>연결과 흐름</b>으로 봅니다. 예를 들어 위험도평가에 「약 3개 이상 복용」인데 욕구사정에 「복용하는 약이 없음」이면 두 서류 모두 감점됩니다.<br>
+      이미 올라간 서류 전체를 어르신별로 대조해 <b>엑셀 점검표</b>를 만듭니다(복약·낙상·욕창·인지·배설, 위험도 점수 합계 검산). 읽을 수 없는 항목은 「일치」가 아니라 <b>「확인 불가」</b>로 표시됩니다.
+      서버 자료는 읽기만 하고 바꾸지 않으며, 파일은 작업 폴더의 <b>서류검증</b> 폴더에 저장됩니다. 어르신 건강정보가 들어 있으니 밖으로 보내지 마십시오.<br>
+      욕구사정을 쓰는 중에는 「욕구사정」 화면 아래의 <b>서류 연결 점검</b>에서 같은 대조를 바로 볼 수 있습니다.<br>
+      급여제공계획서는 종합의견의 <b>5요소</b>(변경 사유 · 기능상태와 유의사항 · 욕구 · 이용계획서와 다른 내용과 사유 · 서비스 제공 계획)도 점검하며, 모니터링·급여계획 작성 화면의 「연결 · 종합의견 점검」에서 쓰는 중인 글을 바로 볼 수 있습니다.
+    </div>
+    <div class="row"><button id="flowAll" class="primary">보관된 서류 전체 점검하기</button> <span id="flowMsg" class="hint"></span></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">평가 길잡이 앱 일정 연동</h2>
+    <div class="hint" style="margin:0 0 10px">
+      포털 <b>기타 → 엑셀 다운로드 → 일정계획</b>에서 받은 일정을 선생님들 앱의 「내 일정」에 올립니다(날짜·시간·어르신 이름·방문직원만, 등급·금액은 보내지 않습니다).
+      로그인은 직접 하셔야 하므로, 정한 시각에 로그인이 안 되어 있으면 알림을 띄우고 로그인하시면 바로 진행합니다. 먼저 <b>미리보기</b>로 무엇이 올라갈지 확인해 보십시오.
+    </div>
+    <div class="row">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="schedAuto" /> 매일
+        <input type="time" id="schedTime" value="10:00" style="font-family:inherit;font-size:12.5px;padding:5px 7px" /> 에 자동 연동
+      </label>
+      <button id="schedPreview">미리보기(게시 안 함)</button>
+      <button id="schedNow" class="primary">지금 포털에서 받아 연동</button>
+      <button id="schedFile">받아 둔 파일로 연동</button>
+    </div>
+    <div class="hint" id="schedStatus"></div>
+    <div class="problems" id="schedLog" style="display:none;max-height:240px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">급여제공계획 (선생님 앱에 보일 내용)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      어르신별 급여제공계획의 <b>유의사항(특이사항)</b>과 <b>시간 분배</b>를 적고, 선생님 앱에 <b>보일 항목만 「노출」</b>로 지정합니다. 맨 아래에 <b>센터 코멘트</b>도 달 수 있습니다.
+      숨김으로 둔 내용은 선생님 폰으로 전송되지 않고, 선생님은 <b>본인 담당 어르신</b> 것만 봅니다(시설장·사회복지사는 전체). 지금은 직접 입력·수정하고, 포털에서 자동으로 받아 채우는 기능은 다음 단계에 붙입니다.
+    </div>
+    <div class="row"><button id="planOpen" class="primary">급여제공계획 열기 · 노출 지정</button></div>
+    <div class="hint" style="margin:10px 0 6px">
+      <b>포털에서 최신 계획서 받기</b>: 포털 <b>급여계약 → 급여제공계획서 → 「급여제공계획서 내역」 탭</b>에서 <b>조회</b>까지 눌러 어르신 목록이 보이는 상태에서 시작합니다.
+      어르신마다 적용기간이 가장 늦은 계획서를 「출력」해 PDF 로 받습니다(열람 사유는 위 「열람 사유」 선택대로 공단에 기록됩니다). 받은 파일은 <b>작업 폴더\급여제공계획서\</b> 에 쌓이고, 이미 받은 계획서는 건너뜁니다.
+    </div>
+    <div class="row">
+      <button id="planDlOne">한 명만 받아 시험</button>
+      <button id="planDlAll" class="primary">전체 받기</button>
+      <button id="planDlStop">중지</button>
+      <button id="planImport" title="이미 받아 둔 계획서 파일을 읽어 앱 계획서 표에 다시 반영합니다(어르신마다 가장 늦은 적용기간 한 건)">받아 둔 파일을 표에 반영</button>
+    </div>
+    <div class="hint" style="margin:10px 0 6px">
+      <b>개인별장기요양이용계획서 받기</b>: 같은 화면(급여제공계획서 내역 조회까지)에서 시작합니다. 어르신마다 최신 이용계획서를
+      「개인별장기요양이용계획서조회」→「조회」→PDF 로 받아 <b>작업 폴더\개인별장기요양이용계획서\</b> 에 쌓습니다(주민등록번호·주소는 저장하지 않습니다).
+      이 서류는 어르신에게 <b>권고된 항목</b>과 <b>총 횟수·시간</b>의 기준이라, 급여제공계획서·기준표를 대조할 때 씁니다. 포털이 열람을 막는 어르신은 「포털이 막음」으로 세고 사유를 적습니다.
+    </div>
+    <div class="row">
+      <button id="iyDlOne">이용계획서 한 명만 받아 시험</button>
+      <button id="iyDlAll" class="primary">이용계획서 전체 받기</button>
+      <button id="iyDlStop">중지</button>
+    </div>
+    <div class="hint" id="planDlStatus"></div>
+    <div class="problems" id="planDlLog" style="display:none;max-height:240px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">주말·휴일 안내 확인 현황</h2>
+    <div class="hint" style="margin:0 0 10px">
+      쉬는 날 전 마지막 근무일 15:00 에 선생님 앱으로 보낸 「주말·휴일 일정 안내」를 누가 앱에서 <b>「확인했습니다」</b>를 눌렀는지 날짜별로 봅니다.
+      아직 확인하지 않은 선생님과, 푸시를 못 받은 선생님(새 앱 미설치·알림 꺼짐)이 이름으로 나옵니다.
+    </div>
+    <div class="row"><button id="alertReload">새로 읽기</button></div>
+    <div class="hint" id="alertStatus"></div>
+    <div id="alertList" style="font-size:13px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">앱 메모함 <span id="memoCount" style="color:var(--ochre)"></span></h2>
+    <div class="hint" style="margin:0 0 10px">
+      선생님이 앱 「센터에 메모 남기기」로 보낸 메모입니다. 읽은 메모는 「읽음」을 눌러 정리하면 목록에서 사라지고(「읽은 메모도 보기」로 다시 볼 수 있음),
+      이 도구를 켜 두면 새 메모가 올 때 컴퓨터 알림으로 알려 드립니다. 관리자 웹의 「앱 메모함」과 같은 메모입니다.
+    </div>
+    <div class="row">
+      <button id="memoReload">새로 읽기</button>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px"><input type="checkbox" id="memoShowRead" /> 읽은 메모도 보기</label>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px"><input type="checkbox" id="memoNotify" checked /> 새 메모가 오면 컴퓨터 알림</label>
+    </div>
+    <div class="hint" id="memoStatus"></div>
+    <div id="memoList" style="margin-top:6px;font-size:13px;max-height:360px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">센터 공지 쓰기 (평가 길잡이 앱 「공지」)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      여기서 올린 공지는 선생님들 앱 <b>「공지」 탭</b>에 뜹니다. 「푸시 알림」을 켜면 새 앱(0.9.0 이상)을 설치하고 알림을 허용한 선생님 폰에 알림이 갑니다.
+      관리자 웹 「앱 공지」와 같은 공지판이라 어느 쪽에서 올려도 같이 보입니다.
+    </div>
+    <input type="text" id="ntTitle" placeholder="제목 (예: 11월 감염예방 교육 안내)" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px;margin-bottom:6px" />
+    <textarea id="ntBody" rows="5" placeholder="내용 (선생님들이 읽을 글)" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px"></textarea>
+    <input type="text" id="ntLink" placeholder="교육 자료 링크 (선택, https://...)" style="width:100%;font-family:inherit;font-size:13px;padding:7px 9px;margin-top:6px" />
+    <div class="row" style="margin-top:8px">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px"><input type="checkbox" id="ntAck" checked /> 선생님이 「확인했습니다」를 눌러야 하는 공지</label>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px"><input type="checkbox" id="ntPush" checked /> 푸시 알림 보내기</label>
+      <button id="ntPost" class="primary">공지 올리기</button>
+    </div>
+    <div class="row" id="ntKeyRow" style="display:none">
+      <input type="password" id="ntKey" placeholder="푸시 암호(처음 한 번만)" style="font-family:inherit;font-size:12.5px;padding:6px 8px;width:260px" />
+      <button id="ntKeySave">저장</button>
+      <span class="hint">푸시를 보내려면 필요합니다. Vercel 의 GUIDE_CRON_SECRET 값입니다.</span>
+    </div>
+    <div class="hint" id="ntStatus"></div>
+    <div id="ntList" style="margin-top:8px;font-size:12.5px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">직원 명단 연동 (평가 길잡이 앱)</h2>
+    <div class="hint" style="margin:0 0 10px">
+      포털에서 받은 <b>직원_다운로드(.xls)</b> 양식(이름·휴대전화·친족케어·건강검진)을 앱의 직원 목록에 맞춥니다.
+      이름과 전화번호가 같으면 같은 사람으로 보고 정보를 맞추고, 앱에 없는 직원은 새로 등록합니다. 같은 양식으로 몇 번을 올려도 이미 같은 것은 건너뜁니다.
+      먼저 <b>미리보기</b>로 확인해 보십시오(미리보기는 아무것도 바꾸지 않습니다).
+    </div>
+    <div class="row">
+      <button id="rosterPick">파일 골라 미리보기</button>
+      <button id="rosterLatest">가장 최근 받은 명단으로 미리보기</button>
+      <button id="rosterApply" class="primary" disabled>미리본 명단으로 연동</button>
+      <button id="staffOpen">직원 목록 열기 · 수기 수정</button>
+      <button id="contractOpen">계약서 갱신 (직원·어르신)</button>
+    </div>
+    <div class="row">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="rosterDeactivate" /> 명단에 없는 직원은 퇴사 처리(앱 연결도 해제)
+      </label>
+    </div>
+    <div class="hint" style="margin:10px 0 6px">
+      <b>담당 어르신</b>: 받아 둔 일정계획의 「어르신 ↔ 방문 선생님」 짝(월 3회 이상)으로 선생님별 담당 어르신을 앱에 맞춥니다.
+      선생님이 직접 적은 어르신·주의점은 그대로 두고 빠진 어르신만 덧붙이며, 특이점(여러 선생님이 맡은 어르신·대체 방문·사회복지사 방문·친족케어 불일치 등)은 알림·기록·엑셀로 알려 드립니다. 앱에 직원이 먼저 등록되어 있어야 합니다.
+    </div>
+    <div class="row">
+      <button id="caresPreview">담당 어르신 미리보기</button>
+      <button id="caresApply">담당 어르신 맞춤 실행</button>
+    </div>
+    <div class="hint" id="rosterStatus"></div>
+    <div class="problems" id="rosterLog" style="display:none;max-height:260px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">월간 급여제공기록지 받기 (서명 대조용)</h2>
+    <div class="hint" style="margin:0 0 12px">
+      위 「저장 폴더 선택」과 「포털 열기」를 먼저 하십시오(저장 폴더는 기록지서명확인\받은기록지 권장).
+      포털에서 <b>RFID → 방문요양 → 급여내용 자료관리</b>를 열고, 급여제공일을 받을 달로 정해 「조회」까지
+      눌러 수급자 목록이 뜬 상태에서 시작합니다. 날짜와 조회 조건은 이 도구가 바꾸지 않습니다.
+      어르신마다 「급여제공기록지출력」으로 PDF를 받아 <b>&lt;저장폴더&gt;\YYYY-MM\이름_인정번호.pdf</b> 로 두고,
+      선생님 성함을 적은 .json 을 함께 남깁니다. 이미 받은 어르신은 건너뜁니다.
+    </div>
+    <div class="row">
+      <button id="recOne" class="primary">1명만 시험</button>
+      <button id="recAll">전체 받기</button>
+      <button id="recStop" disabled>중지</button>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="recSign" checked /> 받기가 끝나면 서명 대조 엑셀까지 만들기
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="signOnly" class="primary">서명 대조만 실행</button>
+      <button id="signOpen">결과 폴더 열기</button>
+    </div>
+    <div class="problems" id="recLog" style="display:none;max-height:260px;overflow:auto"></div>
   </div>
 
   <div class="card">
@@ -84,8 +500,27 @@
     </div>
 
     <div class="row" style="margin-bottom:10px">
-      <button id="refPick">기준표 선택</button>
-      <span class="path" id="refPath" style="margin:0">기준표가 선택되지 않았습니다.</span>
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="useAppRef" checked /> 앱 수급자 기준표 사용
+      </label>
+      <button id="refOpen2">수급자 기준표 열기</button>
+      <button id="refPick">엑셀 파일로 직접 고르기</button>
+      <button id="refFileRevert" title="기준표 파일 경로를 바로 앞에 쓰던 것으로 되돌립니다">기준표 파일 되돌리기</button>
+      <span class="path" id="refPath" style="margin:0">(앱 기준표를 쓰면 고르지 않아도 됩니다)</span>
+      <div class="hint" id="refFileNote" style="flex-basis:100%;margin:2px 0 0;display:none"></div>
+    </div>
+
+    <div class="row" style="margin-bottom:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex-wrap:wrap">
+      <label style="font-size:12.5px;display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="autoRfid" /> <b>RFID 자동 점검</b> (1단계: 점검만 · 포털에 쓰지 않음)
+      </label>
+      <button id="autoRfidRun" title="오늘 점검을 지금 확인합니다(서버에 이미 실행 기록이 있으면 하지 않습니다)">지금 확인</button>
+      <div class="hint" style="flex-basis:100%;margin:0">
+        <b>그날 포털에 로그인해 업무 화면이 열리면 처음 한 번</b> 어제 하루치를 점검하고, 지난주 점검이 없으면 지난주(월~일) 전체를 점검합니다(목욕 같은 「주 N회」 항목은 주간 점검에서만 봅니다).
+        <b>여러 사람이 쓰므로, 서버에 그날의 실행 기록이 있으면 실행하지 않습니다.</b> 서버 기록 표(마이그레이션 0021)를 만들기 전에는 돌지 않습니다.
+        결과 보고서는 작업 폴더\RFID점검\ 에 쌓이고, 고칠 줄은 아래 「승인하고 반영」으로만 포털에 반영됩니다.
+      </div>
+      <div class="hint" id="autoRfidNote" style="flex-basis:100%;margin:0"></div>
     </div>
 
     <div class="row" style="margin-bottom:10px">
@@ -102,12 +537,13 @@
     </div>
 
     <div class="row" style="margin-bottom:10px">
-      <label style="font-size:12.5px;color:var(--ink-soft)">'필요시' 목욕 · 한 달에
-        <input type="number" id="asNeededMin" value="1" min="0" max="10" style="width:52px;font-family:inherit;padding:6px" />
-        ~
-        <input type="number" id="asNeededMax" value="2" min="0" max="10" style="width:52px;font-family:inherit;padding:6px" /> 회
-      </label>
-      <label style="font-size:12.5px;color:var(--ink-soft);flex:1;min-width:260px">비고 문구
+      <!-- '필요시' 목욕은 자동 배정을 하지 않고 목욕 문구가 있는 날만 인정합니다(2026-11-26). 아래 두 칸은 쓰이지 않아 숨겨 둡니다. -->
+      <span hidden>
+        <input type="number" id="asNeededMin" value="1" min="0" max="10" />
+        <input type="number" id="asNeededMax" value="2" min="0" max="10" />
+      </span>
+      <div style="font-size:12.5px;color:var(--ink-soft);align-self:center">'필요시' 목욕: 자동 배정 없음 · 특이사항에 목욕 문구가 있는 날만 체크(문구 없는 체크는 「기준보다 많은 목욕도움 해제」를 켜면 해제)</div>
+      <label style="font-size:12.5px;color:var(--ink-soft);flex:1;min-width:260px">주·월 횟수를 채운 날의 비고 문구
         <input type="text" id="asNeededNote" value="어르신의 요청으로 목욕도움"
                style="width:100%;font-family:inherit;font-size:12.5px;padding:6px 8px" />
       </label>
@@ -119,17 +555,96 @@
         기준보다 많은 목욕도움을 <b>해제</b>합니다 (기본은 알려만 드립니다)
       </label>
     </div>
+    <div class="row" style="margin-bottom:12px">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="activityForceOff" />
+        기준표 비고와 맞지 않게 켜진 개인활동지원(동행 기록 없음·주 횟수 초과·체크 안 함)을 <b>해제</b>합니다 (기본은 알려만 드립니다)
+      </label>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="clearAutoNote" />
+        앱이 특이사항에 넣었던 「어르신의 요청으로 목욕도움」 문구를 <b>모두 지우고, 그 줄의 몸씻기도 함께 해제합니다</b> (켜면 그 문구가 들어 있는 줄만 점검하고 다른 항목은 점검하지 않습니다. 문구 말고 다른 글이 함께 있는 줄은 몸씻기를 그대로 두고 알립니다. 점검 뒤 「승인하고 반영」을 눌러야 반영됩니다)
+      </label>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="fixTimes" checked />
+        시간배분이 기준과 다른 줄의 <b>분 칸도 고칩니다</b> (신체 = 총시간 − 정서 − 가사, 5등급 외 인지·함께하기·인지행동변화는 0 · 끄면 알려만 드립니다)
+      </label>
+    </div>
 
     <div class="row">
       <button id="rfidProbe">화면 살펴보기</button>
       <button id="rfidOne">1줄만 시험</button>
       <button id="rfidSurvey" class="primary">점검 (읽기만)</button>
       <button id="rfidApply" disabled>승인하고 반영</button>
+      <button id="rfidRevert" disabled style="background:#d32f2f;color:#fff">되돌리기</button>
       <button id="rfidStop" disabled>중지</button>
+      <button id="rfidSave">점검 보고서 저장…</button>
     </div>
 
     <div class="hint" id="rfidHint"></div>
     <div class="problems" id="rfidLog" style="display:none;max-height:300px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">방문요양 기록지 만들기</h2>
+    <div class="hint" style="margin:0 0 12px">
+      결과는 작업 폴더 안에 <b>yymm-작성일자-N회수정</b> 폴더(예: 2610-20261028-2회수정)로 매번 새로 만들어지고, 파일 이름 끝에도 같은 꼬리표가 붙습니다. 번호가 가장 큰 것이 마지막 버전입니다.<br>RFID전송내용과 일정계획 파일로 <b>기록지작성 + 수급자일지 + 시간변경기록지</b>를 만듭니다.<br>
+      계약 기준은 <b>앱 수급자 기준표</b>를 씁니다(체크를 끄면 <b>기준 폴더</b>의 <b>시간배분_최종저장.xlsx</b>를 씁니다).<br>
+      RFID·일정계획은 <b>작업 폴더와 다운로드 폴더</b>에서 자동으로 찾습니다 —
+      파일명이 <b>RFID전송내용_202609.xlsx</b>, <b>일정계획_202609.xlsx</b> 처럼
+      <b>이름_년도4자리월2자리</b> 로 시작하면 되고, 뒤에 <b>(1)</b>, <b>(2)</b> 가 붙어 있어도 최신본을 골라 씁니다.
+    </div>
+
+    <div class="row" style="margin-bottom:10px">
+      <button id="bmPick">작업 폴더 선택</button>
+      <span class="path" id="bmPath" style="margin:0">작업 폴더가 선택되지 않았습니다.</span>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="bmUseApp" checked /> 앱 수급자 기준표 사용
+      </label>
+      <button id="refOpen3">수급자 기준표 열기</button>
+      <button id="bmRefPick">기준 폴더 선택(엑셀 쓸 때)</button>
+      <span class="path" id="bmRefPath" style="margin:0">C:\방문요양-자동화\rfid 기준</span>
+    </div>
+
+    <div class="row" style="margin-bottom:10px">
+      <label style="font-size:12.5px;color:var(--ink-soft)">처리 년월
+        <input type="month" id="bmMonth" style="font-family:inherit;font-size:12.5px;padding:6px 8px" />
+      </label>
+      <button class="preset" id="bmThisMonth">이번달</button>
+      <button class="preset" id="bmLastMonth">지난달</button>
+    </div>
+    <div class="hint" id="bmFiles" style="margin-bottom:6px"></div>
+
+    <div class="row" style="margin-bottom:6px">
+      <label style="font-size:12.5px;color:var(--ink-soft);flex:1;min-width:280px">공휴일 · MM-DD 또는 일자만 (예: 09-25,09-26 / 25,26) · 일요일은 자동 · 마침표(.)만 입력하면 공휴일 없음
+        <input type="text" id="bmHolidays" style="width:100%;font-family:inherit;font-size:12.5px;padding:6px 8px" />
+      </label>
+    </div>
+    <div class="hint" id="bmHolidayHint"></div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="bmRun" class="primary" disabled>실행</button>
+      <button id="bmOpen" disabled>결과 폴더 열기</button>
+      <button id="bmSave" disabled>결과 저장…</button>
+    </div>
+    <div class="problems" id="bmLog" style="display:none;max-height:260px;overflow:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:14px;margin:0 0 10px">정기 상태보고서 문구 바꾸기</h2>
+    <div class="hint" style="margin:0 0 12px">
+      상태 변화가 없어도 정기적으로 내야 하는 보고서를, 같은 사실은 그대로 두고
+      매번 다른 문구로 바꾸어 씁니다. 번역기처럼 왼쪽에 원문을 붙여넣으면
+      오른쪽에 재구성된 문장이 나옵니다.
+    </div>
+    <div class="row">
+      <button id="statusOpen" class="primary">열기</button>
+    </div>
   </div>
 
   <div class="card">
@@ -156,6 +671,21 @@
     <div class="problems" id="problems" style="display:none"><h3>처리하지 못한 파일</h3><div id="problemList"></div></div>
   </div>
 
+
+<div id="asOverlay" role="dialog" aria-label="욕구사정 도우미">
+  <div class="as-shell">
+    <div class="as-head">
+      <h1>오샘 사회복지사 업무 도우미</h1>
+      <span id="asQueueChip" class="chip" style="display:none"></span>
+      <span style="flex:1"></span>
+      <label class="muted">작성자 <select id="asAuthor"></select></label>
+      <button id="asClose" type="button">✕ 닫기 (Esc)</button>
+    </div>
+    <div id="asMsg" class="msg"></div>
+    <div id="asApp"></div>
+  </div>
+</div>
+<script src="assess-ui.js"></script>
 <script>
     // ── 공단 포털에서 받기 ───────────────────────────────
     let downloadDir = null;
@@ -167,6 +697,7 @@
       downloadDir = dir;
       document.getElementById("dlPath").textContent = dir;
       document.getElementById("portal").disabled = false;
+      refreshResumable();
     };
 
     document.getElementById("portal").onclick = async () => {
@@ -226,6 +757,43 @@
     document.getElementById("autoDate").onclick = () => runAuto(false, false, true);
     document.getElementById("autoStop").onclick = () => window.osam.autoStop();
 
+    // ── 월간 급여제공기록지 받기 ─────────────────────────────
+    const recLogBox = document.getElementById("recLog");
+    const addRecLog = (log) => {
+      recLogBox.style.display = "block";
+      const line = document.createElement("div");
+      line.textContent = log.text;
+      if (log.kind === "ok") line.style.color = "var(--pine-deep)";
+      if (log.kind === "info") line.style.color = "var(--ink-soft)";
+      recLogBox.appendChild(line);
+      recLogBox.scrollTop = recLogBox.scrollHeight;
+    };
+    window.osam.onRecordLog(addRecLog);
+    const runRecord = async (onlyOne) => {
+      recLogBox.innerHTML = "";
+      if (!downloadDir) { addRecLog({ kind: "error", text: "저장 폴더를 먼저 고르십시오." }); return; }
+      for (const id of ["recOne", "recAll"]) document.getElementById(id).disabled = true;
+      document.getElementById("recStop").disabled = false;
+      const r = await window.osam.recordFetch({ onlyOne, reason: document.getElementById("reason").value, saveDir: downloadDir, signCheck: document.getElementById("recSign").checked });
+      addRecLog({ kind: "info", text: `끝났습니다 — 받음 ${r.saved} · 건너뜀 ${r.skipped} · 실패 ${r.failed}` });
+      if (r.logFile) addRecLog({ kind: "info", text: "기록: " + r.logFile });
+      for (const id of ["recOne", "recAll"]) document.getElementById(id).disabled = false;
+      document.getElementById("recStop").disabled = true;
+    };
+    document.getElementById("recOne").onclick = () => runRecord(true);
+    document.getElementById("recAll").onclick = () => runRecord(false);
+    document.getElementById("recStop").onclick = () => window.osam.recordStopFetch();
+    document.getElementById("signOnly").onclick = async () => {
+      recLogBox.innerHTML = "";
+      if (!downloadDir) { addRecLog({ kind: "error", text: "저장 폴더를 먼저 고르십시오." }); return; }
+      for (const id of ["recOne", "recAll", "signOnly"]) document.getElementById(id).disabled = true;
+      await window.osam.signCheck(downloadDir);
+      for (const id of ["recOne", "recAll", "signOnly"]) document.getElementById(id).disabled = false;
+    };
+    document.getElementById("signOpen").onclick = () => {
+      if (downloadDir) window.osam.signOpenResult(downloadDir);
+    };
+
     let recording = false;
     document.getElementById("recToggle").onclick = async () => {
       if (!downloadDir) return;
@@ -257,6 +825,8 @@
         saved++;
         const name = e.file.split(/[\/]/).pop();
         log.textContent = "받은 파일 " + saved + "건 · 마지막: " + name;
+      } else if (e.kind === "sorted") {
+        log.textContent = "받은 파일 정리: " + e.message;
       } else {
         log.textContent = "받지 못한 파일: " + e.file + " (" + e.reason + ")";
       }
@@ -325,14 +895,178 @@
     document.getElementById("refPath").textContent = file;
   };
 
+  document.getElementById("refFileRevert").onclick = async () => {
+    const r = await window.osam.refFileRevert();
+    const note = document.getElementById("refFileNote");
+    note.style.display = "block";
+    note.textContent = r.message + (r.file ? " → " + r.file : "");
+    if (r.ok) { referenceFile = r.file; document.getElementById("refPath").textContent = r.file; }
+  };
+
+  document.getElementById("assessOpen").onclick = () => window.openAssessmentOverlay();
+  document.getElementById("centerOpen").onclick = async () => {
+    const m = document.getElementById("centerMsg"); m.textContent = "여는 중...";
+    const r = await window.osam.centerOpen();
+    m.textContent = r && r.ok ? "" : "열지 못했습니다: " + ((r && r.error) || "");
+  };
+  document.getElementById("swPlanOpen").onclick = () => window.openAssessmentOverlay("plan");
+  document.getElementById("swMonOpen").onclick = () => window.openAssessmentOverlay("monitoring");
+  document.getElementById("swLogOpen").onclick = () => window.openAssessmentOverlay("worklog");
+  // 포털 모니터링 읽기
+  (() => {
+    const $m = (id) => document.getElementById(id);
+    const logBox = $m("monDlLog");
+    window.osam.onMonDlLog((l) => {
+      logBox.style.display = "block";
+      const line = document.createElement("div");
+      line.textContent = l.text;
+      if (l.kind === "error") line.style.color = "#b3261e"; else if (l.kind === "warn") line.style.color = "#b8741a"; else if (l.kind === "ok") line.style.color = "#2f6f5e";
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    });
+    const run = async (onlyOne, allPlans) => {
+      $m("monDlOne").disabled = $m("monDlAll").disabled = $m("monDlAllPlans").disabled = true;
+      logBox.innerHTML = "";
+      $m("monDlStatus").textContent = "읽는 중…";
+      const r = await window.osam.monDlRun({ onlyOne, allPlans: !!allPlans });
+      $m("monDlStatus").textContent = r.message;
+      $m("monDlOne").disabled = $m("monDlAll").disabled = $m("monDlAllPlans").disabled = false;
+    };
+    $m("monDlAllPlans").onclick = () => { if (confirm("포털 모니터링 내역의 모든 줄(이전 계획서 포함)을 읽어 앱에 보관합니다. 포털에는 아무것도 저장하지 않습니다. 시간이 걸리며 중간에 「중지」할 수 있습니다. 시작할까요?")) run(false, true); };
+    $m("monDlOne").onclick = () => run(true);
+    $m("monDlAll").onclick = () => { if (confirm("포털 모니터링 내역에서 어르신마다 최신 모니터링을 모두 읽어 앱에 보관합니다(읽기만 하며 포털에는 아무것도 저장하지 않습니다). 먼저 「한 명만 읽어 시험」으로 확인하셨습니까?")) run(false); };
+    $m("monDlStop").onclick = () => window.osam.monDlStop();
+  })();
+  document.getElementById("assessFolder").onclick = () => window.osam.assessmentFolderOpen();
+
+  // ── 최신 욕구사정 올리기 ──
+  let nsFiles = [];
+  const nsLog = document.getElementById("nsLog");
+  window.osam.onNeedsProgress((p) => { document.getElementById("nsStatus").textContent = "올리는 중… " + p.done + "/" + p.total + " · " + p.filename; });
+  document.getElementById("nsPick").onclick = async () => {
+    const f = await window.osam.needsPick();
+    if (!f) return;
+    nsFiles = f;
+    document.getElementById("nsInfo").textContent = f.length + "개 선택됨 (" + f.map((x) => x.split(/[\/]/).pop()).slice(0, 3).join(", ") + (f.length > 3 ? " …" : "") + ")";
+    document.getElementById("nsGo").disabled = false;
+    nsLog.style.display = "none"; nsLog.innerHTML = "";
+  };
+  document.getElementById("nsGo").onclick = async () => {
+    if (!nsFiles.length) return;
+    document.getElementById("nsGo").disabled = true; document.getElementById("nsPick").disabled = true;
+    document.getElementById("nsStatus").textContent = "올리는 중…";
+    const r = await window.osam.needsUpload(nsFiles);
+    document.getElementById("nsPick").disabled = false;
+    if (!r.ok) { document.getElementById("nsStatus").textContent = "오류: " + r.message; document.getElementById("nsGo").disabled = false; return; }
+    const x = r.result;
+    document.getElementById("nsStatus").textContent = "올림 " + x.uploaded + " · 어르신 연결 " + x.matched + " · 이미 있음 " + x.skipped + " · 욕구사정 아님 " + x.rejected + " · 실패 " + x.failed + " · 저장한 서술 " + x.narratives + "개";
+    nsLog.style.display = "block"; nsLog.innerHTML = "";
+    for (const d of x.details) {
+      const line = document.createElement("div");
+      const mark = d.status === "uploaded" ? (d.matched ? "✔ " : "△ ") : d.status === "skipped" ? "· " : "✘ ";
+      line.textContent = mark + d.filename + (d.name ? " (" + d.name + ")" : "") + (d.date ? " · 작성일 " + d.date : "") + " — " + (d.note || "");
+      if (d.status === "uploaded" && !d.matched) line.style.color = "var(--ochre)";
+      if (d.status === "rejected" || d.status === "failed") line.style.color = "#b3261e";
+      nsLog.appendChild(line);
+    }
+    nsFiles = []; document.getElementById("nsInfo").textContent = "(고른 파일 없음)";
+  };
+
+  // ── 전월 업무수행일지 확인 ──
+  let wlFile = "";
+  window.osam.worklogMonthDefault().then((m) => { document.getElementById("wlMonth").value = m; });
+  document.getElementById("wlRun").onclick = async () => {
+    document.getElementById("wlRun").disabled = true;
+    document.getElementById("wlStatus").textContent = "확인하는 중…";
+    const r = await window.osam.worklogMonthRun(document.getElementById("wlMonth").value);
+    document.getElementById("wlRun").disabled = false;
+    if (!r.ok) { document.getElementById("wlStatus").textContent = "오류: " + r.message; return; }
+    wlFile = r.file;
+    document.getElementById("wlOpen").disabled = !wlFile;
+    document.getElementById("wlStatus").textContent = r.message + (r.missing.length ? " | 일지 없음: " + r.missing.join(", ") : "");
+  };
+  document.getElementById("wlOpen").onclick = () => window.osam.worklogMonthOpen(wlFile);
+
+  // 일지가 없는 달 수집
+  window.osam.worklogMonthDefault().then((m) => {
+    document.getElementById("wlColTo").value = m;
+    const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 - 2, 1);
+    document.getElementById("wlColFrom").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  });
+  document.getElementById("wlColPreview").onclick = async () => {
+    const st = document.getElementById("wlColStatus");
+    st.textContent = "확인하는 중…";
+    const r = await window.osam.worklogMissingPreview(document.getElementById("wlColFrom").value, document.getElementById("wlColTo").value);
+    st.textContent = r.ok ? ("일지가 없는 어르신 " + r.elders + "명 · " + r.pairs + "건(어르신×달)" + (r.list.length ? " | " + r.list.join(", ") : "")) : "오류: " + r.message;
+  };
+  document.getElementById("wlColRun").onclick = async () => {
+    const st = document.getElementById("wlColStatus");
+    if (!downloadDir) { st.textContent = "저장 폴더를 먼저 고르십시오."; return; }
+    const from = document.getElementById("wlColFrom").value, to = document.getElementById("wlColTo").value;
+    const pre = await window.osam.worklogMissingPreview(from, to);
+    if (!pre.ok) { st.textContent = "오류: " + pre.message; return; }
+    if (!pre.pairs) { st.textContent = "일지가 없는 달이 없습니다."; return; }
+    if (!confirm("일지가 없는 어르신 " + pre.elders + "명·" + pre.pairs + "건(" + from + " ~ " + to + ")을 포털에서 받아 올립니다.\n포털에 업무수행일지 화면이 열려 있어야 하고, 열람 사유가 공단에 기록됩니다. 시작할까요?")) return;
+    document.getElementById("wlColRun").disabled = true;
+    st.textContent = "수집하는 중… (진행은 위 받기 기록 창에 나옵니다)";
+    const r = await window.osam.worklogCollect({ fromYm: from, toYm: to, reason: document.getElementById("reason").value, saveDir: downloadDir });
+    document.getElementById("wlColRun").disabled = false;
+    st.textContent = r.ok ? (r.message + (r.stillMissing && r.stillMissing.length ? " | 아직 없음: " + r.stillMissing.map((x) => x.name + "(" + x.months.map((m) => m.slice(2)).join(",") + ")").join(", ") : "")) : "오류: " + r.message;
+  };
+
+  window.osam.autoRfidGet().then((c) => {
+    document.getElementById("autoRfid").checked = !!c.enabled;
+    document.getElementById("autoRfidNote").textContent = c.lastNote ? "최근: " + (c.lastAt || "").slice(0, 16).replace("T", " ") + " · " + c.lastNote : "이 컴퓨터: " + c.machine;
+  });
+  document.getElementById("autoRfid").onchange = async (e) => { await window.osam.autoRfidSet(e.target.checked); };
+  document.getElementById("autoRfidRun").onclick = async () => {
+    const note = document.getElementById("autoRfidNote");
+    note.textContent = "확인하는 중…";
+    const r = await window.osam.autoRfidRun();
+    note.textContent = r.message;
+  };
+
+  let revertReady = false;
+
   const rfidBusy = (busy) => {
     for (const id of ["rfidProbe", "rfidOne", "rfidSurvey", "refPick"]) {
       document.getElementById(id).disabled = busy;
     }
     document.getElementById("rfidStop").disabled = !busy;
-    // 반영은 점검이 끝나 고칠 것이 있을 때만 열립니다.
     document.getElementById("rfidApply").disabled =
       busy || !surveyDone || surveyDone.changeRows === 0;
+    document.getElementById("rfidRevert").disabled = busy || !revertReady;
+  };
+
+  // 점검 옵션 체크 상태를 기억합니다(2026-12-03: 프로그램을 다시 켜면 「해제」 옵션이 꺼진 채 돌려져 초과분이 해제되지 않았음).
+  // 「자동 문구 일괄 삭제」는 그 줄만 점검하는 별도 모드라 일부러 기억하지 않습니다.
+  for (const id of ["removeExtraBath", "activityForceOff", "fixTimes"]) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    try {
+      const saved = localStorage.getItem("rfidOpt_" + id);
+      if (saved !== null) box.checked = saved === "1";
+    } catch { /* 저장소를 못 쓰면 기본값으로 둡니다 */ }
+    box.addEventListener("change", () => {
+      try { localStorage.setItem("rfidOpt_" + id, box.checked ? "1" : "0"); } catch { /* 무시 */ }
+    });
+  }
+
+  // 프로그램을 다시 켠 뒤에도, 저장 폴더에 지난 점검 결과가 남아 있으면 「승인하고 반영」을 켭니다.
+  // (점검을 다시 하면 912줄에 약 50분이 걸리므로, 반영이 중간에 멈췄을 때 이어서 할 수 있어야 합니다.)
+  const refreshResumable = async () => {
+    if (!downloadDir || surveyDone) return;
+    let info = null;
+    try { info = await window.osam.rfidStateInfo(downloadDir); } catch { info = null; }
+    if (!info) return;
+    surveyDone = { changeRows: info.changeRows, changeItems: info.changeItems, generated: info.generated, resumed: true, from: info.from, to: info.to, done: info.done };
+    document.getElementById("rfidFrom").value = info.from;
+    document.getElementById("rfidTo").value = info.to;
+    document.getElementById("rfidHint").textContent =
+      "지난 점검 결과(급여제공일 " + info.from + " ~ " + info.to + ")를 이어서 쓸 수 있습니다 — 남은 줄 " + info.changeRows +
+      "건" + (info.done ? " (이미 반영 " + info.done + "건은 건너뜀)" : "") +
+      ". 포털에 같은 기간을 조회해 둔 뒤 「승인하고 반영」을 누르십시오.";
+    rfidBusy(false);
   };
 
   document.getElementById("rfidProbe").onclick = async () => {
@@ -343,13 +1077,15 @@
 
   const runSurvey = async (onlyOne) => {
     if (!downloadDir) { addRfidLog({ kind: "error", text: "저장 폴더를 먼저 고르십시오." }); return; }
-    if (!referenceFile) { addRfidLog({ kind: "error", text: "기준표를 먼저 고르십시오." }); return; }
+    const useApp = document.getElementById("useAppRef").checked;
+    if (useApp && !refRows) { addRfidLog({ kind: "error", text: "앱 수급자 기준표가 비어 있습니다. 「수급자 기준표 열기」에서 엑셀을 가져오거나 줄을 추가해 주십시오." }); return; }
+    if (!useApp && !referenceFile) { addRfidLog({ kind: "error", text: "기준표를 먼저 고르십시오(또는 앱 수급자 기준표 사용을 체크하십시오)." }); return; }
     rfidLogBox.innerHTML = "";
     surveyDone = null;
     rfidBusy(true);
 
     const r = await window.osam.rfidSurvey({
-      referenceFile,
+      referenceFile: useApp ? "@app" : referenceFile,
       from: document.getElementById("rfidFrom").value,
       to: document.getElementById("rfidTo").value,
       saveDir: downloadDir,
@@ -358,6 +1094,9 @@
       asNeededMax: Number(document.getElementById("asNeededMax").value),
       asNeededNote: document.getElementById("asNeededNote").value,
       removeExtraBath: document.getElementById("removeExtraBath").checked,
+      clearAutoNote: document.getElementById("clearAutoNote").checked,
+      activityForceOff: document.getElementById("activityForceOff").checked,
+      fixTimes: document.getElementById("fixTimes").checked,
     });
 
     if (r.error) {
@@ -381,33 +1120,511 @@
       "포털 기록을 실제로 고칩니다.\n\n" +
         "고칠 줄 " + surveyDone.changeRows + "건 · 항목 " + surveyDone.changeItems + "개\n" +
         "그중 규칙으로 만든 목욕 체크 " + surveyDone.generated + "개\n\n" +
+        (surveyDone.resumed
+          ? "지난 점검 결과(" + surveyDone.from + " ~ " + surveyDone.to + ")를 이어서 씁니다.\n포털에 같은 기간이 조회되어 있어야 합니다.\n\n"
+          : "") +
         "보고서를 확인하셨습니까?"
     );
     if (!ok) return;
     rfidBusy(true);
     const r = await window.osam.rfidApply(downloadDir);
     if (r.error) addRfidLog({ kind: "error", text: r.error });
-    // 반영하고 나면 화면 상태가 달라졌으니 다시 점검하셔야 합니다.
+    else if (r.saved > 0) revertReady = true;
     surveyDone = null;
+    rfidBusy(false);
+    // 반영이 중간에 멈추거나 실패한 줄이 남았으면, 저장해 둔 점검 결과로 「승인하고 반영」을 다시 켭니다.
+    // (전에는 프로그램을 다시 켤 때만 켜져서, 멈춘 뒤에 이어서 할 수가 없었습니다.)
+    await refreshResumable();
+  };
+
+  document.getElementById("rfidRevert").onclick = async () => {
+    if (!downloadDir) { addRfidLog({ kind: "error", text: "저장 폴더를 먼저 고르십시오." }); return; }
+    const ok = window.confirm(
+      "방금 반영한 내용을 되돌립니다.\n\n" +
+      "포털의 체크박스를 반영 전 상태로 복원합니다.\n계속하시겠습니까?"
+    );
+    if (!ok) return;
+    rfidBusy(true);
+    const r = await window.osam.rfidRevert(downloadDir);
+    if (r.error) addRfidLog({ kind: "error", text: r.error });
+    revertReady = false;
     rfidBusy(false);
   };
 
   document.getElementById("rfidStop").onclick = () => window.osam.rfidStop();
 
 
+  // ── 방문요양 기록지 만들기 ─────────────────────────────
+  let bmDir = null;
+  let bmRefDir = "C:\\방문요양-자동화\\rfid 기준";
+  let bmRunning = false;
+
+  const bmLogBox = document.getElementById("bmLog");
+  const addBmLog = (log) => {
+    bmLogBox.style.display = "block";
+    const line = document.createElement("div");
+    line.textContent = log.text;
+    if (log.kind === "ok") line.style.color = "var(--pine-deep)";
+    if (log.kind === "info") line.style.color = "var(--ink-soft)";
+    if (log.kind === "warn") line.style.color = "var(--ochre)";
+    bmLogBox.appendChild(line);
+    bmLogBox.scrollTop = bmLogBox.scrollHeight;
+  };
+  window.osam.onBangmunLog(addBmLog);
+
+  // 년월 기본값: 5일 이전이면 지난달, 아니면 이번달
+  const bmNow = new Date();
+  const bmDefault = bmNow.getDate() <= 5
+    ? new Date(bmNow.getFullYear(), bmNow.getMonth() - 1, 1)
+    : bmNow;
+  document.getElementById("bmMonth").value =
+    bmDefault.getFullYear() + "-" + String(bmDefault.getMonth() + 1).padStart(2, "0");
+
+  document.getElementById("bmThisMonth").onclick = () => {
+    const n = new Date();
+    document.getElementById("bmMonth").value =
+      n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0");
+    bmRefresh();
+  };
+  document.getElementById("bmLastMonth").onclick = () => {
+    const n = new Date();
+    const prev = new Date(n.getFullYear(), n.getMonth() - 1, 1);
+    document.getElementById("bmMonth").value =
+      prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0");
+    bmRefresh();
+  };
+
+  document.getElementById("bmPick").onclick = async () => {
+    const dir = await window.osam.chooseBangmunDir();
+    if (!dir) return;
+    bmDir = dir;
+    document.getElementById("bmPath").textContent = dir;
+    bmRefresh();
+  };
+
+  document.getElementById("bmRefPick").onclick = async () => {
+    const dir = await window.osam.chooseBangmunRefDir();
+    if (!dir) return;
+    bmRefDir = dir;
+    document.getElementById("bmRefPath").textContent = dir;
+    bmRefresh();
+  };
+
+  document.getElementById("bmMonth").onchange = () => bmRefresh();
+
+  async function bmRefresh() {
+    if (!bmDir) return;
+    const val = document.getElementById("bmMonth").value;
+    if (!val) return;
+    const [y, m] = val.split("-").map(Number);
+    const ym = `${y}${String(m).padStart(2, "0")}`;
+
+    // 파일 찾기
+    const scan = await window.osam.bangmunScan(ym, bmDir, bmRefDir);
+    const parts = [];
+    const appOk = document.getElementById("bmUseApp").checked && scan.appRows > 0;
+    scan.contract = scan.contract || appOk;
+    if (appOk) parts.push("계약기준 ✓ (앱 기준표 " + scan.appRows + "줄)");
+    else if (scan.contract) parts.push("계약기준 ✓");
+    else parts.push("계약기준 ✗ (앱 기준표가 비어 있고 기준 폴더에도 시간배분_최종저장.xlsx 없음)");
+    if (scan.rfid) parts.push("RFID ✓");
+    else parts.push("RFID ✗");
+    if (scan.sched) parts.push("일정계획 ✓");
+    else parts.push("일정계획 ✗");
+    document.getElementById("bmFiles").textContent = parts.join("  ·  ");
+
+    document.getElementById("bmRun").disabled =
+      !scan.contract || (!scan.rfid && !scan.sched);
+
+    // 공휴일
+    const hol = await window.osam.bangmunHolidays(y, m);
+    const holInput = document.getElementById("bmHolidays");
+    if (hol.remembered != null) {
+      holInput.value = hol.remembered;
+    } else {
+      holInput.value = hol.days.join(",");
+    }
+    const hints = [];
+    if (hol.notes.length) hints.push(hol.notes.join("  "));
+    if (hol.remembered != null) hints.push("(지난번 값 기억)");
+    if (hol.lunarWarning) hints.push(hol.lunarWarning);
+    document.getElementById("bmHolidayHint").textContent = hints.join("  ·  ");
+  }
+
+  let bmLastOutDir = "";   // 가장 최근에 만든 버전 폴더(yymm-작성일자-N회수정)
+  document.getElementById("bmRun").onclick = async () => {
+    if (!bmDir || bmRunning) return;
+    const val = document.getElementById("bmMonth").value;
+    if (!val) return;
+    const [y, m] = val.split("-").map(Number);
+
+    let holidays = document.getElementById("bmHolidays").value.trim();
+    if (holidays === ".") holidays = "";
+
+    // 공휴일 기억
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    await window.osam.bangmunSaveHolidays(key, holidays);
+
+    bmRunning = true;
+    bmLogBox.innerHTML = "";
+    document.getElementById("bmRun").disabled = true;
+    document.getElementById("bmOpen").disabled = true;
+
+    const r = await window.osam.bangmunRun({
+      workDir: bmDir, refDir: bmRefDir, year: y, month: m, holidays,
+      useAppTable: document.getElementById("bmUseApp").checked,
+    });
+
+    bmRunning = false;
+    document.getElementById("bmRun").disabled = false;
+    if (r.ok) {
+      if (r.outDir) bmLastOutDir = r.outDir;
+      document.getElementById("bmOpen").disabled = false;
+      document.getElementById("bmSave").disabled = false;
+      addBmLog({ kind: "info", text: "제출 전 확인: 태그 못 찍은 날은 결과에 없습니다. 직접 전송 건도 확인해 주세요." });
+    }
+  };
+
+  document.getElementById("bmOpen").onclick = () => {
+    const target = bmLastOutDir || bmDir;
+    if (target) window.osam.bangmunOpenDir(target);
+  };
+
+  // ── 정기 상태보고서 문구 바꾸기 ─────────────────────────
+  document.getElementById("statusOpen").onclick = () => window.osam.openStatusWindow();
+
+
   let folder = null, running = false;
   const $ = (id) => document.getElementById(id);
+
+  // ── 수급자 기준표 · 결과 저장 · 일정 연동 ─────────────
+  let refRows = 0;
+  const showRefCount = (n) => {
+    refRows = n;
+    $("refCount").textContent = n ? "· 현재 " + n + "줄" : "· 비어 있음(엑셀을 가져오십시오)";
+    if (typeof bmRefresh === "function") bmRefresh();
+  };
+  window.osam.refCount().then(showRefCount);
+  window.osam.onRefChanged(showRefCount);
+  for (const id of ["refOpen", "refOpen2", "refOpen3"]) $(id).onclick = () => window.osam.refOpen();
+  $("flowAll").onclick = async () => {
+    const btn = $("flowAll"), msg = $("flowMsg");
+    btn.disabled = true; msg.textContent = "점검하는 중입니다(서류가 많아 1~2분 걸립니다)…";
+    try {
+      const r = await window.osam.flowCheckAll();
+      const c = r.byCode || {};
+      msg.textContent = `완료 — 점검한 어르신 ${r.checked}명, 위험도 합계 불일치 서류 ${r.sumMismatchDocs}건, 복약 불일치(M1) ${c.M1 || 0}건·반영 누락(M2) ${c.M2 || 0}건. 엑셀 파일을 열어 두었습니다.`;
+    } catch (e) { msg.textContent = "점검하지 못했습니다: " + (e && e.message ? e.message : e); }
+    btn.disabled = false;
+  };
+  $("bmUseApp").onchange = () => bmRefresh();
+  $("rfidSave").onclick = async () => {
+    const r = await window.osam.saveResults("rfid");
+    if (r && r.error) addRfidLog({ kind: "error", text: r.error });
+    else if (r) addRfidLog({ kind: "ok", text: "저장했습니다: " + r.saved.join(", ") });
+  };
+  $("bmSave").onclick = async () => {
+    const r = await window.osam.saveResults("bangmun");
+    if (r && r.error) addBmLog({ kind: "error", text: r.error });
+    else if (r) addBmLog({ kind: "ok", text: "저장했습니다(" + r.saved.length + "개): " + r.saved.join(", ") });
+  };
+
+  const schedLog = $("schedLog");
+  const addSchedLog = (l) => {
+    schedLog.style.display = "block";
+    const line = document.createElement("div");
+    line.textContent = l.text;
+    if (l.kind === "ok") line.style.color = "var(--pine-deep)";
+    if (l.kind === "warn") line.style.color = "var(--ochre)";
+    if (l.kind === "error") line.style.color = "#b3261e";
+    schedLog.appendChild(line);
+    schedLog.scrollTop = schedLog.scrollHeight;
+  };
+  window.osam.onSchedLog(addSchedLog);
+  window.osam.schedGet().then((c) => {
+    $("schedAuto").checked = !!c.enabled;
+    $("schedTime").value = c.time || "10:00";
+    if (c.reason) { const sel = $("reason"); for (const o of sel.options) if (o.text === c.reason) sel.value = o.value || o.text; }
+    $("schedStatus").textContent = (c.lastOk ? "마지막 성공: " + c.lastOk + " · " : "") + "기록 파일: " + c.logFile;
+  });
+  const saveSched = () => window.osam.schedSet($("schedAuto").checked, $("schedTime").value, $("reason").value);
+  $("schedAuto").onchange = saveSched;
+  $("schedTime").onchange = saveSched;
+  const runSched = async (mode, preview) => {
+    for (const id of ["schedPreview", "schedNow", "schedFile"]) $(id).disabled = true;
+    schedLog.innerHTML = "";
+    const r = await window.osam.schedRun(mode, preview, $("reason").value);
+    $("schedStatus").textContent = r.message;
+    for (const id of ["schedPreview", "schedNow", "schedFile"]) $(id).disabled = false;
+  };
+  $("schedPreview").onclick = () => runSched("file", true);
+  $("schedNow").onclick = () => runSched("portal", false);
+  $("schedFile").onclick = () => {
+    if (confirm("받아 둔 일정계획으로 길잡이 앱 일정을 바꿔 올립니다(같은 달 일정은 새로 바뀝니다). 미리보기로 확인하셨습니까?")) runSched("file", false);
+  };
+
+
+  // 직원 명단 연동: 파일을 골라 미리보고, 맞으면 같은 파일로 연동합니다.
+  const rosterLog = $("rosterLog");
+  let rosterFile = "";
+  window.osam.onRosterLog((l) => {
+    rosterLog.style.display = "block";
+    const line = document.createElement("div");
+    line.textContent = l.text;
+    if (l.kind === "ok") line.style.color = "var(--pine-deep)";
+    if (l.kind === "warn") line.style.color = "var(--ochre)";
+    if (l.kind === "error") line.style.color = "#b3261e";
+    rosterLog.appendChild(line);
+    rosterLog.scrollTop = rosterLog.scrollHeight;
+  });
+  const rosterBusy = (b) => { for (const id of ["rosterPick", "rosterLatest", "rosterApply"]) $(id).disabled = b || (id === "rosterApply" && !rosterFile); };
+  const rosterRun = async (file, apply) => {
+    rosterBusy(true);
+    rosterLog.innerHTML = "";
+    $("rosterStatus").textContent = apply ? "연동하는 중…" : "미리보는 중…";
+    const r = await window.osam.rosterRun(file, apply, $("rosterDeactivate").checked);
+    $("rosterStatus").textContent = r.message;
+    if (apply) rosterFile = "";
+    else rosterFile = r.ok ? file : "";
+    rosterBusy(false);
+  };
+  $("rosterPick").onclick = async () => { const f = await window.osam.rosterPick(); if (f) rosterRun(f, false); };
+  $("rosterLatest").onclick = async () => {
+    const f = await window.osam.rosterLatest();
+    if (!f) { $("rosterStatus").textContent = "다운로드 폴더에서 「직원…」 엑셀을 찾지 못했습니다. 「파일 골라 미리보기」를 쓰십시오."; return; }
+    rosterRun(f, false);
+  };
+  $("rosterApply").onclick = () => {
+    if (!rosterFile) return;
+    if (confirm("미리본 직원 명단으로 길잡이 앱의 직원 목록을 바꿉니다(새 직원 등록·정보 맞춤). 계속할까요?")) rosterRun(rosterFile, true);
+  };
+
+
+
+
+
+  // 주말·휴일 안내 확인 현황
+  const alertLoad = async () => {
+    $("alertStatus").textContent = "읽는 중…";
+    try {
+      const days = await window.osam.alertDays();
+      const box = $("alertList");
+      box.innerHTML = "";
+      for (const d of days) {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:8px 0;border-top:1px solid var(--line)";
+        const head = document.createElement("div");
+        const all = d.acked === d.total && d.total > 0;
+        head.innerHTML = "<b></b>";
+        head.firstChild.textContent = d.date + " 안내";
+        const sum = document.createElement("span");
+        sum.style.cssText = "margin-left:10px;color:" + (all ? "var(--pine-deep)" : "var(--ochre)");
+        sum.textContent = "대상 " + d.total + "명 · 푸시 " + d.pushed + "명 · 확인 " + d.acked + "명" + (all ? " (모두 확인)" : "");
+        head.appendChild(sum);
+        row.appendChild(head);
+        if (d.unacked.length) {
+          const u = document.createElement("div");
+          u.style.cssText = "margin-top:3px;font-size:12.5px";
+          u.textContent = "아직 확인 안 함 (" + d.unacked.length + "명): " + d.unacked.join(", ");
+          row.appendChild(u);
+        }
+        if (d.noPush.length) {
+          const n = document.createElement("div");
+          n.style.cssText = "margin-top:3px;font-size:12.5px;color:var(--ink-soft)";
+          n.textContent = "푸시를 못 받음 (" + d.noPush.length + "명): " + d.noPush.join(", ");
+          row.appendChild(n);
+        }
+        box.appendChild(row);
+      }
+      if (!days.length) box.textContent = "아직 보낸 안내가 없습니다. (첫 안내는 쉬는 날 전 마지막 근무일 15:00 에 만들어집니다.)";
+      $("alertStatus").textContent = "";
+    } catch (e) { $("alertStatus").textContent = "안내 기록을 읽지 못했습니다: " + (e && e.message || e); }
+  };
+  $("alertReload").onclick = alertLoad;
+  alertLoad();
+
+  // 앱 메모함: 안 읽은 메모 보기·읽음 처리, 새 메모 알림 켜고 끄기
+  const memoLoad = async () => {
+    try {
+      const r = await window.osam.memoList($("memoShowRead").checked);
+      $("memoCount").textContent = r.unread ? "· 안 읽은 메모 " + r.unread + "건" : "";
+      const box = $("memoList");
+      box.innerHTML = "";
+      for (const m of r.rows) {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start";
+        if (m.read) row.style.opacity = ".5";
+        const info = document.createElement("div");
+        info.style.flex = "1";
+        const head = document.createElement("div");
+        head.style.cssText = "color:var(--ink-soft);font-size:12px";
+        head.textContent = new Date(m.createdAt).toLocaleString("ko-KR") + " · " + m.staff + " 선생님 · " + m.elder + " 어르신";
+        const body = document.createElement("div");
+        body.style.whiteSpace = "pre-wrap";
+        body.textContent = m.body;
+        info.append(head, body);
+        const b = document.createElement("button");
+        b.textContent = m.read ? "안 읽음으로" : "읽음";
+        b.onclick = async () => { await window.osam.memoRead(m.id, !m.read); memoLoad(); };
+        row.append(info, b);
+        box.appendChild(row);
+      }
+      if (!r.rows.length) box.textContent = $("memoShowRead").checked ? "받은 메모가 없습니다." : "안 읽은 메모가 없습니다.";
+      $("memoStatus").textContent = "";
+    } catch (e) { $("memoStatus").textContent = "메모를 읽지 못했습니다: " + (e && e.message || e); }
+  };
+  $("memoReload").onclick = memoLoad;
+  $("memoShowRead").onchange = memoLoad;
+  window.osam.memoNotifyGet().then((on) => { $("memoNotify").checked = on; });
+  $("memoNotify").onchange = () => window.osam.memoNotifySet($("memoNotify").checked);
+  window.osam.onMemoChanged(() => memoLoad());
+  memoLoad();
+
+  // 센터 공지 쓰기: 올리기·최근 공지(확인 현황)·내리기
+  const ntStatus = (t, err) => { $("ntStatus").textContent = t; $("ntStatus").style.color = err ? "#b3261e" : ""; };
+  const ntRefreshKey = async () => { $("ntKeyRow").style.display = (await window.osam.noticeKeyGet()) ? "none" : "flex"; };
+  const ntLoad = async () => {
+    try {
+      const r = await window.osam.noticeList();
+      const box = $("ntList");
+      box.innerHTML = "";
+      for (const n of r.notices) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)";
+        if (!n.active) row.style.opacity = ".45";
+        const t = document.createElement("span");
+        t.style.flex = "1";
+        t.textContent = n.title;
+        t.title = n.body;
+        const d = document.createElement("span");
+        d.style.color = "var(--ink-soft)";
+        d.textContent = new Date(n.createdAt).toLocaleDateString("ko-KR") + (n.requiresAck ? ` · 확인 ${n.readCount}/${r.total}명` : "") + (n.active ? "" : " · 내림");
+        row.append(t, d);
+        if (n.active) {
+          const b = document.createElement("button");
+          b.textContent = "내리기";
+          b.onclick = async () => { if (!confirm("「" + n.title + "」 공지를 앱에서 내릴까요? (확인 기록은 남습니다)")) return; await window.osam.noticeHide(n.id); ntLoad(); };
+          row.append(b);
+        }
+        box.appendChild(row);
+      }
+      if (!r.notices.length) box.textContent = "아직 올린 공지가 없습니다.";
+    } catch (e) { $("ntList").textContent = "공지를 읽지 못했습니다: " + (e && e.message || e); }
+  };
+  ntRefreshKey(); ntLoad();
+  $("ntKeySave").onclick = async () => { await window.osam.noticeKeySet($("ntKey").value); $("ntKey").value = ""; ntRefreshKey(); ntStatus("푸시 암호를 저장했습니다."); };
+  $("ntPost").onclick = async () => {
+    if (!$("ntTitle").value.trim() || !$("ntBody").value.trim()) { ntStatus("제목과 내용을 입력해 주세요.", true); return; }
+    if (!confirm("이 공지를 선생님들 앱에 올립니다" + ($("ntPush").checked ? "(푸시 알림도 보냅니다)" : "") + ". 올릴까요?")) return;
+    $("ntPost").disabled = true; ntStatus("올리는 중…");
+    const r = await window.osam.noticePost({ title: $("ntTitle").value, body: $("ntBody").value, linkUrl: $("ntLink").value, requiresAck: $("ntAck").checked, push: $("ntPush").checked });
+    ntStatus(r.message, !r.ok);
+    if (r.ok) { $("ntTitle").value = ""; $("ntBody").value = ""; $("ntLink").value = ""; ntLoad(); }
+    $("ntPost").disabled = false;
+  };
+
+  $("staffOpen").onclick = () => window.osam.staffOpen();
+  $("contractOpen").onclick = () => window.osam.contractOpen();
+  $("planOpen").onclick = () => window.osam.planOpen();
+
+  // 포털에서 급여제공계획서 받기
+  const planDlLog = $("planDlLog");
+  window.osam.onPlanDlLog((l) => {
+    planDlLog.style.display = "block";
+    const line = document.createElement("div");
+    line.textContent = l.text;
+    if (l.kind === "ok") line.style.color = "var(--pine-deep)";
+    if (l.kind === "warn") line.style.color = "var(--ochre)";
+    if (l.kind === "error") line.style.color = "#b3261e";
+    planDlLog.appendChild(line);
+    planDlLog.scrollTop = planDlLog.scrollHeight;
+  });
+  const planDl = async (onlyOne) => {
+    $("planDlOne").disabled = $("planDlAll").disabled = true;
+    planDlLog.innerHTML = "";
+    $("planDlStatus").textContent = "받는 중…";
+    const r = await window.osam.planDlRun({ onlyOne, reason: $("reason").value });
+    $("planDlStatus").textContent = r.message;
+    $("planDlOne").disabled = $("planDlAll").disabled = false;
+  };
+  $("planDlOne").onclick = () => planDl(true);
+  $("planDlAll").onclick = () => { if (confirm("포털에서 어르신마다 최신 급여제공계획서를 모두 출력해 받습니다(열람 사유가 공단에 기록됩니다). 먼저 「한 명만 받아 시험」으로 확인하셨습니까?")) planDl(false); };
+  $("planDlStop").onclick = () => window.osam.planDlStop();
+  const iyDl = async (onlyOne) => {
+    $("iyDlOne").disabled = $("iyDlAll").disabled = true;
+    planDlLog.innerHTML = "";
+    $("planDlStatus").textContent = "이용계획서 받는 중…";
+    const r = await window.osam.iyongDlRun({ onlyOne, reason: $("reason").value });
+    $("planDlStatus").textContent = r.message;
+    $("iyDlOne").disabled = $("iyDlAll").disabled = false;
+  };
+  $("iyDlOne").onclick = () => iyDl(true);
+  $("iyDlAll").onclick = () => { if (confirm("포털에서 어르신마다 최신 개인별장기요양이용계획서를 모두 조회해 받습니다(포털에 열람 기록이 남습니다). 먼저 「이용계획서 한 명만 받아 시험」으로 확인하셨습니까?")) iyDl(false); };
+  $("iyDlStop").onclick = () => window.osam.iyongDlStop();
+  $("planImport").onclick = async () => {
+    $("planImport").disabled = true; planDlLog.innerHTML = ""; $("planDlStatus").textContent = "반영하는 중…";
+    const r = await window.osam.planImportAll();
+    $("planDlStatus").textContent = r.message;
+    $("planImport").disabled = false;
+  };
+
+  const caresBusy = (b) => { for (const id of ["caresPreview", "caresApply"]) $(id).disabled = b; };
+  const caresRun = async (apply) => {
+    caresBusy(true);
+    rosterLog.innerHTML = "";
+    $("rosterStatus").textContent = apply ? "담당 어르신을 맞추는 중…" : "담당 어르신을 살피는 중…";
+    const r = await window.osam.caresRun(apply);
+    $("rosterStatus").textContent = r.message;
+    caresBusy(false);
+  };
+  $("caresPreview").onclick = () => caresRun(false);
+  $("caresApply").onclick = () => {
+    if (confirm("받아 둔 일정계획 기준으로 선생님별 담당 어르신을 앱에 덧붙입니다(선생님이 적은 기존 내용은 그대로). 미리보기로 확인하셨습니까?")) caresRun(true);
+  };
+
+  // 기관기호 자동 입력(저장하면 다음 실행에도 기억합니다. 언제든 고칠 수 있습니다)
+  window.osam.getOrg().then((o) => {
+    $("orgCode").value = o.orgCode || "";
+    $("orgAuto").checked = !!o.orgAutofill;
+  });
+  $("orgSave").onclick = async () => {
+    const r = await window.osam.setOrg($("orgCode").value, $("orgAuto").checked);
+    $("orgMsg").textContent = r.error ? r.error : (r.orgCode ? "기관기호를 저장했습니다. 포털 로그인 화면에서 " + (r.orgAutofill ? "자동으로 채웁니다." : "자동 입력은 꺼져 있습니다.") : "기관기호를 지웠습니다.");
+  };
+  $("orgAuto").onchange = () => $("orgSave").click();
+  $("workOpen").onclick = () => window.osam.openWorkDir();
+
+  // 포털 옆에 붙어 있을 때만 '숨기기' 단추를 보입니다.
+  $("panelHide").onclick = () => window.osam.panelHide();
+  window.osam.onPanelState((s) => { $("panelHide").style.display = s.docked ? "block" : "none"; });
+
+  // 컴퓨터를 켤 때 자동 실행(설치본·포터블 exe 에서만 보입니다)
+  window.osam.getAutoStart().then((r) => {
+    if (!r.packaged) return;
+    $("autoStartRow").style.display = "flex";
+    $("autoStart").checked = r.enabled;
+  });
+  $("autoStart").onchange = async (e) => {
+    const r = await window.osam.setAutoStart(e.target.checked);
+    $("autoStart").checked = r.enabled;
+  };
 
   // 지난번에 쓰신 폴더를 그대로 되살립니다. 매번 다시 고르지 않으셔도 됩니다.
   window.osam.getPrefs().then((prefs) => {
     if (prefs.downloadDir) {
       downloadDir = prefs.downloadDir;
+      refreshResumable();
       $("dlPath").textContent = prefs.downloadDir;
       $("portal").disabled = false;
     }
     if (prefs.referenceFile) {
       referenceFile = prefs.referenceFile;
       $("refPath").textContent = prefs.referenceFile;
+    }
+    const rh = prefs.referenceFileHistory || [];
+    if (rh.length && /^자동/.test(rh[rh.length - 1].why)) {
+      $("refFileNote").style.display = "block";
+      $("refFileNote").textContent = "기준표 파일을 자동으로 바꿨습니다(" + rh[rh.length - 1].why + "). 이전 경로: " + rh[rh.length - 1].file + " — 원래대로 하려면 「기준표 파일 되돌리기」를 누르십시오.";
     }
     if (prefs.importDir) {
       folder = prefs.importDir;
@@ -416,6 +1633,15 @@
         $("hint").textContent = `hwp·pdf 파일 ${count.toLocaleString()}건을 찾았습니다.`;
         $("start").disabled = count === 0;
       });
+    }
+    if (prefs.bangmunRefDir) {
+      bmRefDir = prefs.bangmunRefDir;
+      $("bmRefPath").textContent = prefs.bangmunRefDir;
+    }
+    if (prefs.bangmunDir) {
+      bmDir = prefs.bangmunDir;
+      $("bmPath").textContent = prefs.bangmunDir;
+      bmRefresh();
     }
   });
 
@@ -465,6 +1691,81 @@
     $("s-match").textContent = p.matched.toLocaleString();
     $("s-fail").textContent = p.failed.toLocaleString();
   });
+</script>
+
+<script>
+// 기능 카드가 길게 나열되어 있던 화면을 「목록 + 고른 기능만 열림」으로 바꿉니다.
+// 카드 안쪽 내용·단추는 그대로이고, 보이는 방식만 바뀝니다(마지막에 연 기능을 기억합니다).
+(function () {
+  const GROUPS = [
+    ["서류·일지", ["공단 포털에서 업무수행일지 받기", "받은 서류 올리기", "월간 급여제공기록지 받기", "전월 업무수행일지 확인"]],
+    ["센터 기록·직원", ["센터 기록 도우미"]],
+    ["사회복지사 업무", ["욕구사정 도우미", "급여계획 작성", "모니터링 작성", "업무수행일지 보조", "모니터링 받기", "최신 욕구사정 올리기", "정기 상태보고서 문구 바꾸기"]],
+    ["기준표·점검", ["수급자 기준표", "RFID 전송내역을 기준표와 맞추기", "방문요양 기록지 만들기"]],
+    ["평가 길잡이 앱", ["평가 길잡이 앱 일정 연동", "급여제공계획", "주말·휴일 안내 확인 현황", "앱 메모함", "센터 공지 쓰기", "직원 명단 연동"]],
+  ];
+  const cards = Array.from(document.querySelectorAll("body > .card"));
+  if (!cards.length) return;
+  const titleOf = (c) => { const h = c.querySelector("h2"); return h ? h.firstChild && h.firstChild.textContent ? h.firstChild.textContent.trim() : h.textContent.trim() : ""; };
+  const progress = document.getElementById("progressCard");
+  const byTitle = new Map();
+  for (const c of cards) { if (c === progress) continue; byTitle.set(titleOf(c), c); }
+  const findCard = (key) => { for (const [t, c] of byTitle) if (t.startsWith(key)) return c; return null; };
+
+  const shell = document.createElement("div"); shell.id = "shell";
+  const menu = document.createElement("nav"); menu.id = "menu";
+  const pane = document.createElement("section"); pane.id = "pane";
+  const back = document.createElement("button"); back.id = "back"; back.textContent = "← 기능 목록"; back.type = "button";
+  pane.append(back);
+  shell.append(menu, pane);
+  const anchor = document.querySelector(".sub");
+  anchor.after(shell);
+
+  const items = [];
+  const placed = new Set();
+  const select = (key, fromUser) => {
+    for (const it of items) { it.btn.classList.toggle("on", it.key === key); it.panel.classList.toggle("on", it.key === key); }
+    try { localStorage.setItem("osam_menu", key); } catch (e) {}
+    if (fromUser) { shell.classList.add("detail"); window.scrollTo(0, 0); }
+  };
+  const addItem = (card, label) => {
+    const panel = document.createElement("div"); panel.className = "panel";
+    panel.append(card);
+    // 올리기 진행 상황 카드는 「받은 서류 올리기」 바로 아래에 붙여 같은 곳에서 보이게 합니다.
+    if (progress && label.startsWith("받은 서류 올리기")) panel.append(progress);
+    pane.append(panel);
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "item";
+    const nm = document.createElement("span"); nm.textContent = label.replace(/\s*\(.*\)\s*$/, "");
+    btn.append(nm);
+    const badge = document.createElement("span"); badge.className = "bdg"; btn.append(badge);
+    const key = label;
+    btn.onclick = () => select(key, true);
+    items.push({ key, btn, panel, card, badge });
+    placed.add(card);
+    return btn;
+  };
+  for (const [grp, keys] of GROUPS) {
+    const g = document.createElement("div"); g.className = "grp"; g.textContent = grp; menu.append(g);
+    for (const k of keys) { const c = findCard(k); if (c) menu.append(addItem(c, k)); }
+  }
+  // 목록에 없는 카드가 새로 생겨도 사라지지 않게 「그 밖」으로 모읍니다.
+  const rest = cards.filter((c) => c !== progress && !placed.has(c));
+  if (rest.length) {
+    const g = document.createElement("div"); g.className = "grp"; g.textContent = "그 밖"; menu.append(g);
+    for (const c of rest) menu.append(addItem(c, titleOf(c) || "기능"));
+  }
+  // 앱 메모함의 새 메모 수를 목록에도 보여 줍니다.
+  const memo = document.getElementById("memoCount");
+  const memoItem = items.find((it) => it.key.startsWith("앱 메모함"));
+  if (memo && memoItem) {
+    const sync = () => { memoItem.badge.textContent = memo.textContent.trim(); };
+    new MutationObserver(sync).observe(memo, { childList: true, characterData: true, subtree: true }); sync();
+  }
+  back.onclick = () => shell.classList.remove("detail");
+  let first = items[0] && items[0].key;
+  try { const saved = localStorage.getItem("osam_menu"); if (saved && items.some((it) => it.key === saved)) first = saved; } catch (e) {}
+  if (first) select(first, false);
+})();
 </script>
 </body>
 </html>

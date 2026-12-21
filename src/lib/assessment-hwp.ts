@@ -29,7 +29,8 @@ const CHECK_CHAR_CODE = 0x25a0; // ■ - overwrites a "□"
 const CHECKMARK_CODE = 0x221a; // √ - overwrites a bracket/PUA "space" slot
 
 function loadTemplateBytes(): Buffer {
-  return readFileSync(path.join(process.cwd(), "src/assets/forms/욕구사정_template.hwp"));
+  const root = process.env.OSAM_ASSET_ROOT ?? path.join(process.cwd(), "src/assets");
+  return readFileSync(path.join(root, "forms", "욕구사정_template.hwp"));
 }
 
 function findBodyTextEntry(cfb: CFB.CFB$Container) {
