@@ -26,9 +26,6 @@ function classifyStaff(rows: StaffRow[], rules: ContractRules): StaffItem[] {
     if (st.excludeNames.includes(row.name)) {
       include = false;
       reason = "대표자 등 별도 제출";
-    } else if (row.kin) {
-      include = false;
-      reason = "가족(친족케어) — 별도 단계";
     } else if (row.role !== "요양보호사") {
       include = false;
       reason = `${row.role || "요양보호사 외"} · ${row.payMode || "월급제"} — 양식 별도(3단계)`;
@@ -37,7 +34,7 @@ function classifyStaff(rows: StaffRow[], rules: ContractRules): StaffItem[] {
     const line: PlanLine = {
       id,
       name: row.name,
-      kind: row.payMode || "시급",
+      kind: row.kin ? `가족(친족케어) · ${row.payMode || "시급"}` : row.payMode || "시급",
       include,
       reason,
       detail: money ? (money.over1y ? "근속 1년 이상" : "근속 1년 미만") : "금액 공란",
@@ -54,7 +51,8 @@ function classifyRecipients(rows: RecipientRow[], rules: ContractRules, planDir:
   const rc = rules.recipient;
   const plans = listPlans(planDir);
   return rows.map((row, id) => {
-    const include = !row.kin;
+    // 가족(친족케어) 어르신도 2026 처럼 같은 양식으로 만듭니다.
+    const include = true;
     const guardian = ov ? ov.guardian.has(id) : include && rc.guardianNames.includes(row.name);
     const cand = ov ? ov.apply.has(id) : applyDefault(row, rc);
     let apply = cand;
@@ -81,7 +79,7 @@ function classifyRecipients(rows: RecipientRow[], rules: ContractRules, planDir:
       name: row.name,
       kind: row.kin ? "가족(친족케어)" : "수급자",
       include,
-      reason: row.kin ? "가족(친족케어) — 별도 단계" : "",
+      reason: "",
       detail: row.grade,
       total: null,
       endDate: row.contractEnd,
