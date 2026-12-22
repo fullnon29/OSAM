@@ -44,6 +44,9 @@ async function ask(params: {
     messages: [{ role: "user", content: params.user }],
   });
 
+  // 새 모델은 「생각」에도 max_tokens 를 씁니다. 한도에 걸리면 글이 중간에 끊기거나 비어 오므로, 끊긴 글은 쓰지 않고 실패로 다룹니다.
+  if (message.stop_reason === "max_tokens") throw new Error("AI 답이 한도에서 끊겼습니다(max_tokens).");
+
   return message.content
     .filter((block): block is Anthropic.TextBlock => block.type === "text")
     .map((block) => block.text)
@@ -177,7 +180,7 @@ export async function rewriteOpinionWithAI(params: {
       buildSystemPrompt("") +
       "\n\n이번 작업은 새로 쓰는 것이 아니라, 이미 작성된 글의 표현만 바꾸는 것입니다. 원문의 사실을 근거로만 쓰십시오.",
     user,
-    maxTokens: 900,
+    maxTokens: 3000,
   });
 }
 
@@ -224,7 +227,7 @@ export async function rewriteRecordWithAI(params: {
   return ask({
     system: buildSystemPrompt("") + "\n\n이번 작업은 새로 쓰는 것이 아니라, 이미 작성된 기록의 표현만 바꾸는 것입니다. 원문의 사실을 근거로만 쓰십시오.",
     user,
-    maxTokens: 900,
+    maxTokens: 3000,
   });
 }
 
@@ -324,7 +327,7 @@ export async function draftMonitoringFormWithAI(params: {
     "- 출력은 JSON 객체 하나만: {\"goals\":[{\"plan\":\"…\",\"cause\":\"\"}, … (목표 수만큼)],\"s1\":\"…\",\"s2\":\"…\"} — 다른 글은 붙이지 마십시오.",
   ].join("\n");
   try {
-    const text = await ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: 3800 });
+    const text = await ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: 6000 });
     const m = /\{[\s\S]*\}/.exec(text);
     if (!m) return null;
     const obj = JSON.parse(m[0]) as { goals?: { plan?: unknown; cause?: unknown }[]; s1?: unknown; s2?: unknown };
@@ -418,7 +421,7 @@ export async function rewriteMonitoringPartWithAI(params: {
     ].join("\n");
   }
   try {
-    const out = await ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: params.kind === "summary" ? 2400 : 700 });
+    const out = await ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: params.kind === "summary" ? 6000 : 3000 });
     if (params.kind === "summary") {
       const m = /\{[\s\S]*\}/.exec(out);
       if (!m) return null;
@@ -466,5 +469,5 @@ export async function draftPlanSectionWithAI(params: {
     what,
     "제목이나 설명 없이 본문만 출력하십시오.",
   ].join("\n");
-  return ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: 1200 });
+  return ask({ system: buildSystemPrompt("") + RECORD_RULES, user, maxTokens: 3000 });
 }
