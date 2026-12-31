@@ -158,7 +158,13 @@ export async function readMonitoringPdf(bytes: Uint8Array): Promise<MonitoringDo
     ? texts.filter((t) => t.page === 1 && t.x > applyHead.x + applyHead.w && t.y > applyHead.y - 4 && t.y < applyHead.y + 14).sort((a, b) => b.y - a.y || a.x - b.x).map((t) => t.str.trim()).join("")
     : "";
   const applyM = applyStr.match(/(\d{4}\.\d{2}\.\d{2})~(\d{4}\.\d{2}\.\d{2})/);
-  const evalM = tidy(flat).match(/\(평가일\)(\d{4}\.\d{2}\.\d{2})~(\d{4}\.\d{2}\.\d{2})\((\d{4}\.\d{2}\.\d{2})\)/) ?? tidy(flat).match(/평가기간.*?(\d{4}\.\d{2}\.\d{2})~(\d{4}\.\d{2}\.\d{2}).*?\((\d{4}\.\d{2}\.\d{2})\)/);
+  // 서식이 두 가지입니다: (평가일) 이름이 날짜 앞에 오는 것 / 날짜가 위 줄에 있고 「(평가일)」 이름이 아래 줄에 오는 것(2026년 서식).
+  const D = "(\\d{4}\\.\\d{2}\\.\\d{2})";
+  const flatT = tidy(flat);
+  const evalM = flatT.match(new RegExp(`\\(평가일\\)${D}~${D}\\(${D}\\)`))
+    ?? flatT.match(new RegExp(`${D}~${D}\\(평가일\\)\\(${D}\\)`))
+    ?? flatT.match(new RegExp(`평가기간.*?${D}~${D}.*?\\(${D}\\)`))
+    ?? flatT.match(new RegExp(`모니터링기간.*?${D}~${D}.*?\\(${D}\\)`));
   const author = valueRight("작성자(평가자)", 600);
   const org = valueRight("기호", 600, 9).replace(/\D/g, "");
   const benefit = valueRight("급여종별", 600);
@@ -226,7 +232,7 @@ export async function readMonitoringPdf(bytes: Uint8Array): Promise<MonitoringDo
     const a1: string[] = [], a2: string[] = [];
     for (const p of ps) {
       const n = tidy(p);
-      if (/^1\.?급여제공계획의목표달성상황/.test(n)) { cur = "s1"; continue; }
+      if (/^1\.?급여(제공)?계획의?목표달성(상황|현황)/.test(n)) { cur = "s1"; continue; }
       if (/^2\.?종합의견/.test(n)) { cur = "s2"; continue; }
       if (cur === "s1") a1.push(p); else if (cur === "s2") a2.push(p);
     }
@@ -252,11 +258,22 @@ export async function readMonitoringPdf(bytes: Uint8Array): Promise<MonitoringDo
   } else warnings.push("종합의견 칸을 찾지 못했습니다.");
 
   let decision: MonitoringDecision | null = null;
-  const dec = boxes.filter((b) => b.checked && /^(계획계속|계획변경|종료)$/.test(b.label));
-  if (dec.length === 1) decision = dec[0].label === "계획계속" ? "계속" : dec[0].label === "계획변경" ? "변경" : "종료";
+  // 서식 두 가지: 「계획 계속/계획 변경/종료」(이전) / 「급여제공계획 유지 / 욕구조사 재실시 및 급여제공계획서 재작성 / 급여제공 종료」(2026년)
+  const DEC_OF: [RegExp, MonitoringDecision][] = [[/^(계획계속|급여제공계획유지)$/, "계속"], [/^(계획변경|욕구조사재실시및급여제공계획서재작성)$/, "변경"], [/^(종료|급여제공종료)$/, "종료"]];
+  const decOf = (label: string) => DEC_OF.find(([re]) => re.test(label))?.[1] ?? null;
+  const dec = boxes.filter((b) => b.checked && decOf(b.label));
+  if (dec.length === 1) decision = decOf(dec[0].label);
   else if (dec.length > 1) warnings.push("계획 계속/변경/종료가 두 곳 이상 표시되어 있습니다.");
   else if (boxes.length) warnings.push("계획 계속/변경/종료 표시를 찾지 못했습니다.");
-  const options = OPTION_LABELS.filter((o) => boxes.some((b) => b.checked && b.label === tidy(o)));
+  // 부가 항목은 서식마다 글이 조금 다릅니다(재설명↔재안내, 사례회의 요청↔실시 등). 같은 뜻으로 묶습니다.
+  const OPT_ALIAS: [(typeof OPTION_LABELS)[number], RegExp][] = [
+    [OPTION_LABELS[0], /^수급자\(보호자\)(급여제공)?계획내용재(설명|안내)$/],
+    [OPTION_LABELS[1], /^지역사회자원연계$/],
+    [OPTION_LABELS[2], /^(\(공단\))?사례회의(대상자선정요청|실시)$/],
+    [OPTION_LABELS[3], /^(표준|개인별)장기요양이용계획서재발급필요안내$/],
+    [OPTION_LABELS[4], /^기타$/],
+  ];
+  const options = OPT_ALIAS.filter(([, re]) => boxes.some((b) => b.checked && re.test(b.label))).map(([o]) => o);
 
   return {
     version: 1,
