@@ -73,6 +73,11 @@ contextBridge.exposeInMainWorld("osam", {
   careMonBasis: (id: string, from: string, to: string) => asCall("care-mon-basis", id, from, to),
   careMonDraft: (p: unknown) => asCall("care-mon-draft", p),
   careMonImport: (files?: string[]) => asCall("care-mon-import", files),
+  careMonPick: () => ipcRenderer.invoke("care-mon-pick"),
+  onCareMonProgress: (cb: (p: { done: number; total: number; name: string }) => void) => {
+    ipcRenderer.removeAllListeners("care-mon-progress");
+    ipcRenderer.on("care-mon-progress", (_e, payload) => cb(payload));
+  },
   careMonPart: (p: unknown) => asCall("care-mon-part", p),
   careMonGet: (id: string) => asCall("care-mon-get", id),
   careMonSave: (p: unknown) => asCall("care-mon-save", p),

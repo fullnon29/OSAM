@@ -813,9 +813,14 @@ export async function importMonitoringPortal(db: SupabaseClient, json: { recipie
 }
 
 /** 폴더들의 PDF 중 모니터링 서식인 것을 모두 읽어 보관합니다. */
-export async function importMonitoringFolders(db: SupabaseClient, dirs: string[], onLine?: (l: string) => void): Promise<{ scanned: number; isMon: number; added: number; same: number; failed: number }> {
+export async function importMonitoringFolders(
+  db: SupabaseClient, dirs: string[], onLine?: (l: string) => void,
+  onProgress?: (done: number, total: number, name: string) => void,
+): Promise<{ scanned: number; isMon: number; added: number; same: number; failed: number }> {
   const out = { scanned: 0, isMon: 0, added: 0, same: 0, failed: 0 };
+  // 먼저 읽을 파일을 모두 모아 전체 개수를 알려 줍니다(진행 표시용).
   const seen = new Set<string>();
+  const list: { full: string; f: string }[] = [];
   for (const dir of dirs) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir)) {
@@ -823,15 +828,23 @@ export async function importMonitoringFolders(db: SupabaseClient, dirs: string[]
       const full = path.join(dir, f);
       if (seen.has(full)) continue;
       seen.add(full);
-      out.scanned++;
-      let res: ImportResult;
-      try { res = await importMonitoringDoc(db, new Uint8Array(readFileSync(full)), f); } catch { out.failed++; continue; }
-      if (res.status === "unreadable" && !res.name) continue; // 모니터링 서식이 아님
-      out.isMon++;
-      if (res.status === "new") { out.added++; onLine?.(res.message); }
-      else if (res.status === "same") out.same++;
-      else { out.failed++; onLine?.(res.message); }
+      list.push({ full, f });
     }
+  }
+  let done = 0;
+  onProgress?.(0, list.length, "");
+  for (const { full, f } of list) {
+    out.scanned++;
+    let res: ImportResult | null = null;
+    try { res = await importMonitoringDoc(db, new Uint8Array(readFileSync(full)), f); } catch { out.failed++; }
+    done++;
+    onProgress?.(done, list.length, f);
+    if (!res) continue;
+    if (res.status === "unreadable" && !res.name) continue; // 모니터링 서식이 아님
+    out.isMon++;
+    if (res.status === "new") { out.added++; onLine?.(res.message); }
+    else if (res.status === "same") out.same++;
+    else { out.failed++; onLine?.(res.message); }
   }
   return out;
 }

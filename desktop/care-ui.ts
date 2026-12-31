@@ -214,7 +214,36 @@ export function mountCare(kit: Kit) {
       h("div", { class: "assist" },
         h("button", { class: "primary", onclick: () => viewMonitoring(id, { kind: "regular" }) }, d.due.level === "done" ? "새 정기 모니터링" : `${d.due.period.label} 모니터링 쓰기`),
         h("button", { onclick: () => viewMonitoring(id, { kind: "adhoc" }) }, "수시 모니터링 쓰기"),
-        h("button", { title: "포털에서 받은 「급여제공계획서 모니터링」 PDF(작업 폴더의 일지 폴더·작업 폴더·다운로드 폴더)를 읽어 보관합니다", onclick: async (e: any) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; say("모니터링 서류를 찾아 읽는 중…"); try { const r = await api.careMonImport(); say(`모니터링 서류 ${r.isMon}건 확인 · 새로 보관 ${r.added} · 이미 있음 ${r.same}${r.failed ? ` · 못 읽음 ${r.failed}` : ""}` + (r.lines?.length ? " — " + r.lines.slice(0, 3).join(" / ") : ""), r.failed ? "err" : "ok"); await viewHub(id); } catch (er) { say((er as Error).message, "err"); b.disabled = false; } } }, "받은 서류 읽어 넣기")));
+        (() => {
+          // 읽는 동안 몇 개 중 몇 개를 읽었는지 보여 줍니다(다운로드 폴더가 크면 몇 분 걸립니다).
+          const prog = h("div", { class: "muted", style: "margin-top:6px;min-height:20px;flex-basis:100%" });
+          const btnAuto = h("button", { title: "작업 폴더의 일지 폴더·작업 폴더·다운로드 폴더의 PDF를 모두 훑어, 포털에서 받은 「급여제공계획서 모니터링」을 찾아 보관합니다(다운로드 폴더가 크면 몇 분 걸립니다)" }, "받은 서류 읽어 넣기") as HTMLButtonElement;
+          const btnPick = h("button", { title: "넣을 모니터링 PDF 를 직접 골라 보관합니다(빠릅니다)" }, "파일 골라 넣기") as HTMLButtonElement;
+          const run = async (files?: string[]) => {
+            btnAuto.disabled = true; btnPick.disabled = true;
+            const t0 = Date.now();
+            prog.textContent = files?.length ? `파일 ${files.length}개를 읽는 중…` : "읽을 서류를 찾는 중…";
+            say("모니터링 서류를 찾아 읽는 중…");
+            api.onCareMonProgress((p: { done: number; total: number; name: string }) => {
+              const sec = Math.round((Date.now() - t0) / 1000);
+              prog.textContent = p.total ? `읽는 중 ${p.done}/${p.total}개 (${Math.round((p.done * 100) / p.total)}%) · ${sec}초 지남${p.name ? " · " + p.name : ""}` : "읽을 서류를 찾는 중…";
+            });
+            try {
+              const r = await api.careMonImport(files);
+              say(`모니터링 서류 ${r.isMon}건 확인 · 새로 보관 ${r.added} · 이미 있음 ${r.same}${r.failed ? ` · 못 읽음 ${r.failed}` : ""}` + (r.isMon === 0 ? " — 모니터링 서식으로 읽히는 서류가 없었습니다" : "") + (r.lines?.length ? " — " + r.lines.slice(0, 3).join(" / ") : ""), r.failed || r.isMon === 0 ? "err" : "ok");
+              await viewHub(id);
+            } catch (er) { say((er as Error).message, "err"); prog.textContent = ""; btnAuto.disabled = false; btnPick.disabled = false; }
+          };
+          btnAuto.onclick = () => void run();
+          btnPick.onclick = async () => {
+            btnPick.disabled = true;
+            let files: string[] | null = null;
+            try { files = await api.careMonPick(); } catch (er) { say((er as Error).message, "err"); }
+            btnPick.disabled = false;
+            if (files?.length) await run(files);
+          };
+          return h("span", { style: "display:contents" }, btnAuto, btnPick, prog);
+        })()));
 
     const risk = (d.risks as any[]).map((x) => h("tr", {}, h("td", {}, x.kind), h("td", {}, `${x.total}점`), h("td", {}, x.level ?? ""), h("td", {}, x.date ?? ""), h("td", { class: "muted" }, x.filename)));
     add(root, 

@@ -503,6 +503,18 @@ function asHandle(channel: string, fn: (...args: any[]) => unknown | Promise<unk
   });
 }
 
+/** asHandle 과 같되, 진행 알림을 화면으로 보낼 수 있게 이벤트를 첫 인자로 넘겨 줍니다. */
+function asHandleEv(channel: string, fn: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknown | Promise<unknown>): void {
+  ipcMain.handle(channel, async (e, ...args: unknown[]) => {
+    try {
+      prepareAssessEnv();
+      return { v: await fn(e, ...args) };
+    } catch (err) {
+      return { __err: err instanceof Error ? err.message : String(err) };
+    }
+  });
+}
+
 ipcMain.handle("assessment-folder-open", () => {
   const work = loadPrefs().downloadDir;
   if (!work) return false;
@@ -564,15 +576,22 @@ asHandle("care-rewrite", (p: Parameters<typeof careCore.rewriteRecord>[1]) => ca
 asHandle("care-mon-basis", (id: string, from: string, to: string) => careCore.monitoringBasis(getDb(), id, from, to, loadPrefs().downloadDir));
 asHandle("care-mon-draft", (p: Parameters<typeof careCore.draftMonitoring>[1]) => careCore.draftMonitoring(getDb(), { ...p, workDir: loadPrefs().downloadDir }));
 /** 포털에서 받은 「급여제공계획서 모니터링」 PDF 를 읽어 보관(작업 폴더의 일지 폴더·작업 폴더·다운로드 폴더, 또는 고른 파일). */
-asHandle("care-mon-import", async (files?: string[]) => {
+asHandleEv("care-mon-import", async (event, files?: string[]) => {
   const work = loadPrefs().downloadDir;
   const lines: string[] = [];
   const log = (l: string) => lines.push(l);
+  const progress = (done: number, total: number, name: string) => {
+    try { event.sender.send("care-mon-progress", { done, total, name }); } catch { /* 창이 닫혔으면 무시 */ }
+  };
   if (files?.length) {
     const out = { scanned: 0, isMon: 0, added: 0, same: 0, failed: 0 };
+    progress(0, files.length, "");
     for (const f of files) {
       out.scanned++;
-      const r = await careCore.importMonitoringDoc(getDb(), new Uint8Array(readFileSync(f)), path.basename(f));
+      let r;
+      try { r = await careCore.importMonitoringDoc(getDb(), new Uint8Array(readFileSync(f)), path.basename(f)); }
+      catch (e) { out.failed++; lines.push(`${path.basename(f)} — 읽지 못했습니다: ${e instanceof Error ? e.message : String(e)}`); progress(out.scanned, files.length, path.basename(f)); continue; }
+      progress(out.scanned, files.length, path.basename(f));
       if (r.status === "unreadable" && !r.name) { lines.push(r.message); continue; }
       out.isMon++;
       if (r.status === "new") out.added++; else if (r.status === "same") out.same++; else out.failed++;
@@ -581,8 +600,21 @@ asHandle("care-mon-import", async (files?: string[]) => {
     return { ...out, lines };
   }
   const dirs = [work ? path.join(work, "업무수행일지") : "", work ?? "", app.getPath("downloads")].filter(Boolean);
-  const out = await careCore.importMonitoringFolders(getDb(), dirs, log);
+  const out = await careCore.importMonitoringFolders(getDb(), dirs, log, progress);
   return { ...out, lines };
+});
+/** 모니터링 PDF 를 직접 골라 넣기 위한 파일 선택창(기본 위치: 작업 폴더의 모니터링 폴더, 없으면 다운로드). */
+ipcMain.handle("care-mon-pick", async () => {
+  const work = loadPrefs().downloadDir;
+  const cand = work ? path.join(work, "모니터링") : "";
+  const result = await dialog.showOpenDialog({
+    title: "넣을 모니터링 PDF 를 고르세요 (여러 개 선택 가능)",
+    defaultPath: cand && existsSync(cand) ? cand : app.getPath("downloads"),
+    filters: [{ name: "모니터링 서류(PDF)", extensions: ["pdf"] }],
+    properties: ["openFile", "multiSelections"],
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths;
 });
 asHandle("care-mon-part", (p: Parameters<typeof careCore.monitoringPart>[0]) => careCore.monitoringPart(p));
 asHandle("care-mon-get", (id: string) => careCore.getMonitoring(getDb(), id));
